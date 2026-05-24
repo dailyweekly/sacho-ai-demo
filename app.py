@@ -3604,6 +3604,25 @@ st.markdown(
     /* 대문 카드 자체 — 기존 .door-card 와 함께 동작 */
     .door-wrap .door-card { height: calc(100% - 36px); }
 
+    /* F4 — 모바일에서 게이트 컬럼이 찌그러지는 문제 해결
+     * 좁은 화면(≤640px)에서 게이트의 [캐릭터+말풍선][한옥 대문] 2-col 을
+     * 강제로 세로 stack 으로 (대문이 풀-너비 → 비밀번호 입력칸 가독성 회복) */
+    @media (max-width: 640px) {
+        /* 게이트 카드 안의 horizontal block 을 column 으로 */
+        .gate-card [data-testid="stHorizontalBlock"] {
+            flex-direction: column !important;
+        }
+        .gate-card [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+            width: 100% !important;
+            min-width: 0 !important;
+            flex: 1 1 100% !important;
+        }
+        /* 대문 카드를 캐릭터 아래로 (자연스러운 순서 — Streamlit DOM 그대로) */
+        .door-wrap { margin: 16px auto 0 auto; max-width: 360px; }
+        /* 좌·우 컬럼 padding 축소 */
+        .gate-card { padding: 18px 16px !important; }
+    }
+
     /* 두 짝 문 — 양쪽 둥근 문고리 (배치 수정) */
     .door-card .door-knob {
         position: absolute; top: 56%;
@@ -4149,7 +4168,14 @@ def init_state() -> None:
         st.session_state.user_geo = None  # (lat, lon) or None
     # ─── 랜딩 지도 표시 상태 ───
     if "landing_map_collapsed" not in st.session_state:
-        st.session_state.landing_map_collapsed = False
+        # 첫 진입 시 default = collapsed (지도가 fold 점유 줄임 — F2 마찰 픽스)
+        # 사용자가 직접 펼치면 그 선택이 persistence 로 다음 방문까지 유지
+        _is_brand_new = (
+            st.session_state.get("total_attempts", 0) == 0
+            and not st.session_state.get("q_seen_ids")
+            and not st.session_state.get("collection")
+        )
+        st.session_state.landing_map_collapsed = _is_brand_new
     if "landing_map_expanded" not in st.session_state:
         st.session_state.landing_map_expanded = False
 
@@ -6390,6 +6416,74 @@ def _reset_question_state() -> None:
     st.session_state.eliminated_options = []
 
 
+def _classify_api_error(err: BaseException) -> tuple[str, str]:
+    """API 오류 → (type, user_message_key) — 4언어 메시지 lookup 용 (E1).
+
+    type: 'rate_limit' | 'network' | 'auth' | 'timeout' | 'server' | 'unknown'
+    """
+    name = type(err).__name__
+    msg = str(err).lower()
+    # Anthropic SDK 예외 타입별 분기
+    if "ratelimit" in name.lower() or "rate_limit" in msg or "429" in msg:
+        return "rate_limit", "err_rate_limit"
+    if "timeout" in name.lower() or "timeout" in msg:
+        return "timeout", "err_timeout"
+    if "connection" in name.lower() or "network" in msg or "dns" in msg:
+        return "network", "err_network"
+    if "auth" in name.lower() or "401" in msg or "403" in msg or "invalid api" in msg:
+        return "auth", "err_auth"
+    if any(s in msg for s in ("500", "502", "503", "504")):
+        return "server", "err_server"
+    return "unknown", "err_unknown"
+
+
+# 4언어 friendly 에러 메시지 — _classify_api_error 의 key 와 매칭
+_ERROR_MESSAGES = {
+    "ko": {
+        "err_rate_limit": "🚦 사관도 잠시 숨 고르는 중이오. 30초 후 다시 청해 주시구려.",
+        "err_timeout":    "⏳ 사관이 답을 정리하는 데 시간이 더 걸리는 듯하오. 잠시 후 다시.",
+        "err_network":    "🌐 네트워크가 끊긴 듯하오. 연결 확인 후 다시 청해 주시오.",
+        "err_auth":       "🔑 사관 호출 권한에 문제가 있소이다. 운영자에게 알려 주시구려.",
+        "err_server":     "📜 사관실(서버)이 잠시 막혔소이다. 1~2분 후 다시.",
+        "err_unknown":    "😅 사관이 그만 붓을 놓쳤소이다. 다시 한 번 청해 주시오.",
+    },
+    "en": {
+        "err_rate_limit": "🚦 The Sagwan is catching breath. Try again in 30 seconds.",
+        "err_timeout":    "⏳ The reply is taking longer than usual. Please retry.",
+        "err_network":    "🌐 Network seems disconnected. Check your connection.",
+        "err_auth":       "🔑 An auth issue with the Sagwan. Please notify the admin.",
+        "err_server":     "📜 The Sagwan's room (server) is briefly blocked. Retry in 1–2 min.",
+        "err_unknown":    "😅 The Sagwan dropped the brush. Please ask once more.",
+    },
+    "ja": {
+        "err_rate_limit": "🚦 史官が一息ついております。30秒後にもう一度。",
+        "err_timeout":    "⏳ 答えの整理に時間がかかっております。少し後に。",
+        "err_network":    "🌐 ネットワークが切れたようでござる。接続確認を。",
+        "err_auth":       "🔑 史官呼び出しの権限に問題が。運営者にお伝えを。",
+        "err_server":     "📜 史官室(サーバー)が一時詰まっております。1〜2分後に。",
+        "err_unknown":    "😅 史官、筆を落としました。もう一度どうぞ。",
+    },
+    "zh": {
+        "err_rate_limit": "🚦 史官正在歇口气。30秒后再问。",
+        "err_timeout":    "⏳ 整理回复需要更多时间。请稍后再试。",
+        "err_network":    "🌐 网络似乎断了。请检查连接。",
+        "err_auth":       "🔑 史官调用权限有问题。请告知管理员。",
+        "err_server":     "📜 史官室(服务器)一时受阻。1~2分钟后再试。",
+        "err_unknown":    "😅 史官手一抖,笔掉了。请再问一次。",
+    },
+}
+
+
+def _friendly_error_message(err: BaseException, lang: str = "ko") -> str:
+    """예외 → 사용자 친화 메시지 (raw exception text 미노출).
+    개발자용 원문은 stderr 로만."""
+    err_type, key = _classify_api_error(err)
+    lang_msgs = _ERROR_MESSAGES.get(lang, _ERROR_MESSAGES["ko"])
+    import sys
+    print(f"[api_err] {err_type}: {type(err).__name__}: {err}", file=sys.stderr)
+    return lang_msgs.get(key, lang_msgs["err_unknown"])
+
+
 def _generate_with_card(card: SourceCard) -> None:
     """주어진 카드로 문제를 생성해 세션에 저장 (스피너 포함).
     같은 카드라도 직전에 쓴 qtype을 피해서 매번 다른 각도로 출제.
@@ -6404,13 +6498,20 @@ def _generate_with_card(card: SourceCard) -> None:
         _rec_llm(st.session_state, "quiz_gen")
     except Exception:
         pass
-    with st.spinner(T["quest_thinking"]):
-        new_q = generate_question(
-            card,
-            language=st.session_state.language,
-            mode=st.session_state.mode,
-            avoid_qtypes=avoid[-3:],  # 최근 3개 유형 회피
-        )
+    # 퀴즈 생성 실패 시 friendly 에러 + 재시도 옵션 (E1)
+    try:
+        with st.spinner(T["quest_thinking"]):
+            new_q = generate_question(
+                card,
+                language=st.session_state.language,
+                mode=st.session_state.mode,
+                avoid_qtypes=avoid[-3:],  # 최근 3개 유형 회피
+            )
+    except Exception as _gen_err:
+        st.error(_friendly_error_message(_gen_err, st.session_state.language))
+        # current_q 는 None 유지 → 호출자가 자연스럽게 랜딩으로
+        st.session_state.current_q = None
+        return
     # 이번 qtype 기록
     used_qtypes.setdefault(card.id, []).append(new_q.get("qtype", "?"))
 
@@ -6924,12 +7025,30 @@ def render_quest_page() -> None:
                 f'    </div>'
                 f'  </div>'
                 f'  <div class="onb-rec">'
-                f'    💡 <b>처음이라면 추천 →</b> "🗺 큐레이션 코스" → '
-                f'    "정동·덕수궁 한 바퀴" (5문항, 10분).'
+                f'    💡 <b>처음이라면 추천 →</b> 정동·덕수궁 7단서 (★★, 35분)'
                 f'  </div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
+            # F1 — 첫 진입자 1-click 시작 버튼 (스크롤 없이 즉시 첫 문제로)
+            if st.button(
+                f"🎯 {T.get('start_first_course', '첫 코스 바로 시작')}",
+                key="onboarding_quick_start",
+                use_container_width=True,
+                type="primary",
+            ):
+                st.session_state.course_id = "jeongdong"
+                st.session_state.play_mode = "course"
+                st.session_state.course_idx = 0
+                st.session_state.course_score = 0
+                st.session_state.course_finished = False
+                _reset_question_state()
+                if api_key_present:
+                    _first_card = pick_course_card("jeongdong", 0)
+                    if _first_card is not None:
+                        _generate_with_card(_first_card)
+                _persist_save_now()
+                st.rerun()
 
         st.markdown(
             f'<div class="quest-intro">'
@@ -7855,20 +7974,19 @@ if user_query:
                     placeholder.markdown(visible + " ▌")
         except Exception as e:
             placeholder.empty()
-            # U6 — 사용자 질문은 보존 (pop X). 회복 액션 안내.
-            st.error(f"{T['api_error']}: {e}")
-            _retry_msgs = {
-                "ko": "다시 보내려면 같은 질문을 다시 입력하시거나, 잠시 후 시도해 주오.",
-                "en": "Send the same question again or try in a moment.",
-                "ja": "同じ問いを再入力するか、しばらくしてからお試しを。",
-                "zh": "请重新输入相同问题或稍后再试。",
+            # E1 — 에러 타입별 friendly 메시지 (raw exception 미노출)
+            st.error(_friendly_error_message(e, st.session_state.language))
+            # U6 — 사용자 질문은 보존 (pop X). 대화 흐름 유지용 marker.
+            _err_marker = {
+                "ko": "*(생성 실패 — 다시 시도해 주오)*",
+                "en": "*(generation failed — please retry)*",
+                "ja": "*(生成失敗 — もう一度どうぞ)*",
+                "zh": "*(生成失败 — 请重试)*",
             }
-            st.info(_retry_msgs.get(st.session_state.language, _retry_msgs["ko"]))
-            # 대신 비어있는 assistant placeholder 자리에 "오류로 답변 누락"
-            # 마커를 messages 에 남겨 — 대화 흐름이 끊긴 채로 보이지 않게.
             st.session_state.messages.append({
                 "role": "assistant",
-                "content": "*(생성 실패 — 다시 시도해 주오)*",
+                "content": _err_marker.get(st.session_state.language,
+                                            _err_marker["ko"]),
                 "badge": "error",
                 "cards": [],
             })
