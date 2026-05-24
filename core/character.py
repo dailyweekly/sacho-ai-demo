@@ -25,7 +25,11 @@ def char_img(name: str, width: int | None = None, css_class: str = "") -> str:
     """
     path = _ASSETS / f"c_{name}.png"
     if not path.exists():
-        return f'<span style="color:#C97064;">[missing c_{name}]</span>'
+        # graceful — UI 가 자연스럽게 미노출되고, 콘솔에만 한 번 경고
+        # (디버그 텍스트가 사용자 화면에 노출되는 것 방지)
+        import sys
+        print(f"[char_img] missing asset: c_{name}.png", file=sys.stderr)
+        return ''
     b64 = base64.b64encode(path.read_bytes()).decode("ascii")
     size_attr = f' style="width:{width}px;height:auto;"' if width else ''
     cls = f' class="{css_class}"' if css_class else ''

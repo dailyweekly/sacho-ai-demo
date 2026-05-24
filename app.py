@@ -240,8 +240,7 @@ st.markdown(
     [data-testid="stSidebarCollapseButton"] { display: none !important; }
     section[data-testid="stSidebar"] { display: none !important; }
 
-    /* 기본 헤더/푸터 숨김 */
-    header[data-testid="stHeader"] { background: transparent; height: 0; }
+    /* 기본 헤더/푸터 숨김 (stHeader 자체 처리는 아래 'Streamlit 기본 브랜딩 완전 정리' 블록에서) */
     #MainMenu, footer { visibility: hidden; }
 
     /* ── Streamlit 기본 브랜딩 완전 정리 ──────────────────────
@@ -4356,7 +4355,8 @@ with bar_cols[1]:
         key="view_select",
     )
     new_view = view_options[new_view_label]
-    if new_view != st.session_state.view and st.session_state.view != "collection":
+    # collection view 에서 토글하면 → 선택한 view 로 이동 (이전 버전은 무반응 버그)
+    if new_view != current_view:
         st.session_state.view = new_view
         st.rerun()
 
@@ -4376,16 +4376,23 @@ with bar_cols[2]:
         st.rerun()
 
 with bar_cols[3]:
-    mode_options = ["일반", "가족 (만 8세+)"]
-    cur = mode_options.index(st.session_state.mode) if st.session_state.mode in mode_options else 0
-    new_mode = st.selectbox(
+    # 모드 라벨 — 4언어. 내부 키 "일반" / "가족 (만 8세+)" 는 호환 보존하되
+    # 표시 라벨만 현재 언어로 (state 저장은 한글 키 그대로 — RAG·LLM prompt 호환)
+    _MODE_LABELS = {
+        "일반": T["mode_normal"],
+        "가족 (만 8세+)": T["mode_family"],
+    }
+    _mode_keys = list(_MODE_LABELS.keys())
+    _mode_display = [_MODE_LABELS[k] for k in _mode_keys]
+    cur = _mode_keys.index(st.session_state.mode) if st.session_state.mode in _mode_keys else 0
+    picked_label = st.selectbox(
         "mode",
-        mode_options,
+        _mode_display,
         index=cur,
         label_visibility="collapsed",
         key="mode_select",
     )
-    st.session_state.mode = new_mode
+    st.session_state.mode = _mode_keys[_mode_display.index(picked_label)]
 
 with bar_cols[4]:
     n_seen = len(st.session_state.collection)
@@ -5198,12 +5205,17 @@ def render_collection_page() -> None:
                 use_container_width=True,
                 type="primary",
             ):
-                # 가장 가벼운 첫 코스 — 정동 (5분 미만, ★ 쉬움)
+                # 가장 가벼운 첫 코스 — 정동 (★ 쉬움). 첫 카드까지 자동 생성.
                 st.session_state.course_id = "jeongdong"
                 st.session_state.course_idx = 0
                 st.session_state.course_score = 0
                 st.session_state.course_finished = False
                 st.session_state.view = "quest"
+                _reset_question_state()
+                if api_key_present:
+                    _first_card = pick_course_card("jeongdong", 0)
+                    if _first_card is not None:
+                        _generate_with_card(_first_card)
                 st.rerun()
         with _cta_r:
             if st.button(
@@ -5534,9 +5546,9 @@ def render_quest_page() -> None:
             f'    <p class="ending-tier">{tier_msg}</p>'
             f'    <div class="ending-meta">'
             f'      <span class="end-pill">🗺 {course_name}</span>'
-            f'      <span class="end-pill">🎯 정답률 {accuracy_pct}%</span>'
-            f'      <span class="end-pill">📜 모은 사초 {st.session_state.credits}</span>'
-            f'      <span class="end-pill">🔥 최고 연승 {st.session_state.best_streak}</span>'
+            f'      <span class="end-pill">{T["ending_pill_acc"].format(pct=accuracy_pct)}</span>'
+            f'      <span class="end-pill">{T["ending_pill_credits"].format(n=st.session_state.credits)}</span>'
+            f'      <span class="end-pill">{T["ending_pill_streak"].format(n=st.session_state.best_streak)}</span>'
             f'    </div>'
             f'  </div>'
             f'</div>',
@@ -5598,9 +5610,9 @@ def render_quest_page() -> None:
                 f'  <span class="course-badge course-badge--diff-{_next_diff_n}">'
                 f'    {_next_stars} {_next_diff_lbl}'
                 f'  </span>'
-                f'  <span class="course-badge">⏱ {_next_meta["est_minutes"]}분</span>'
+                f'  <span class="course-badge">⏱ {_next_meta["est_minutes"]}{T["badge_minutes"]}</span>'
                 f'  <span class="course-badge">📏 {_next_km_str}</span>'
-                f'  <span class="course-badge">🗺 단서 {_next_meta["card_count"]}</span>'
+                f'  <span class="course-badge">🗺 {T["badge_clues"]} {_next_meta["card_count"]}</span>'
                 f'</div>'
             )
             st.markdown(
@@ -5619,11 +5631,10 @@ def render_quest_page() -> None:
             )
             # CTA — 다음 코스 바로 시작 (한 번 클릭으로 진입)
             if st.button(
-                f"▶ {_next_label} 바로 시작",
+                T["next_course_cta"].format(name=_next_label),
                 key=f"ending_next_{_next_cid}",
                 use_container_width=True,
                 type="primary",
-                help="다음 추천 코스로 자동 진입 — 첫 카드까지 생성",
             ):
                 st.session_state.course_id = _next_cid
                 st.session_state.course_idx = 0
@@ -5655,20 +5666,18 @@ def render_quest_page() -> None:
                         _generate_with_card(first_card)
                 st.rerun()
         with end_m:
-            if st.button("🗺 다른 코스 고르기",
+            if st.button(T["pick_other_course"],
                          key="ending_pick_other",
-                         use_container_width=True,
-                         help="놀이 방식 선택 화면으로 — 코스/테마/근처 모두 가능"):
+                         use_container_width=True):
                 st.session_state.course_finished = False
                 st.session_state.course_idx = 0
                 st.session_state.course_score = 0
                 _reset_question_state()
                 st.rerun()
         with end_r:
-            if st.button("🏠 지도로 돌아가기",
+            if st.button(T["back_to_landing"],
                          key="ending_back_landing",
-                         use_container_width=True,
-                         help="랜딩 지도로 — 아무 모드나 다시 선택"):
+                         use_container_width=True):
                 st.session_state.course_finished = False
                 st.session_state.course_idx = 0
                 st.session_state.course_score = 0
@@ -5944,9 +5953,9 @@ def render_quest_page() -> None:
                 f'  <span class="course-badge course-badge--diff-{_diff_n}">'
                 f'    {_stars_html} {_diff_label}'
                 f'  </span>'
-                f'  <span class="course-badge">⏱ {_meta["est_minutes"]}분</span>'
+                f'  <span class="course-badge">⏱ {_meta["est_minutes"]}{T["badge_minutes"]}</span>'
                 f'  <span class="course-badge">📏 {_km_str}</span>'
-                f'  <span class="course-badge">🗺 단서 {_total_cards}</span>'
+                f'  <span class="course-badge">🗺 {T["badge_clues"]} {_total_cards}</span>'
                 f'</div>'
             )
             if _course_thumb_html:
@@ -6151,19 +6160,33 @@ def render_quest_page() -> None:
     if not answered:
         # ── 시간 보너스 인라인 힌트 (시간 압박감) ──
         # 단순한 가이드 라인 — JS-기반 live 타이머는 Streamlit rerun과 충돌
+        _sacho = T["hint_credits_line"]
+        _ans = T["hint_answer_line"]
+        _h = T["hint_hint_line"]
+        _nx = T["hint_next_line"]
+        _min_ = T["badge_minutes"]
+        # 시간 라벨 — 짧은 표기는 언어별 그대로 둠 (15초/1분/2분/그 이상)
+        _t_15 = {"ko": "~15초", "en": "~15s", "ja": "~15秒",
+                 "zh": "~15秒"}[st.session_state.language]
+        _t_60 = {"ko": "~1분", "en": "~1m", "ja": "~1分",
+                 "zh": "~1分钟"}[st.session_state.language]
+        _t_120 = {"ko": "~2분", "en": "~2m", "ja": "~2分",
+                  "zh": "~2分钟"}[st.session_state.language]
+        _t_more = {"ko": "그 이상", "en": "longer",
+                   "ja": "それ以上", "zh": "更久"}[st.session_state.language]
         st.markdown(
-            '<div class="time-hint-row">'
-            '  <span class="time-hint-pill bonus">⚡ ~15초 <b>+5 사초</b></span>'
-            '  <span class="time-hint-pill neutral">⏱ ~1분 <b>0</b></span>'
-            '  <span class="time-hint-pill penalty">🐢 ~2분 <b>-3 사초</b></span>'
-            '  <span class="time-hint-pill bad">💤 그 이상 <b>-5 사초</b></span>'
-            '</div>'
-            '<div class="kbd-hint-row">'
-            '  ⌨ <span class="kbd-key">1</span><span class="kbd-key">2</span>'
-            '  <span class="kbd-key">3</span><span class="kbd-key">4</span> 답안 · '
-            '  <span class="kbd-key">H</span> 힌트 · '
-            '  <span class="kbd-key">N</span> 다음'
-            '</div>',
+            f'<div class="time-hint-row">'
+            f'  <span class="time-hint-pill bonus">⚡ {_t_15} <b>+5 {_sacho}</b></span>'
+            f'  <span class="time-hint-pill neutral">⏱ {_t_60} <b>0</b></span>'
+            f'  <span class="time-hint-pill penalty">🐢 {_t_120} <b>-3 {_sacho}</b></span>'
+            f'  <span class="time-hint-pill bad">💤 {_t_more} <b>-5 {_sacho}</b></span>'
+            f'</div>'
+            f'<div class="kbd-hint-row">'
+            f'  ⌨ <span class="kbd-key">1</span><span class="kbd-key">2</span>'
+            f'  <span class="kbd-key">3</span><span class="kbd-key">4</span> {_ans} · '
+            f'  <span class="kbd-key">H</span> {_h} · '
+            f'  <span class="kbd-key">N</span> {_nx}'
+            f'</div>',
             unsafe_allow_html=True,
         )
         # ── 힌트 행 (이전 col 분할은 우측이 비어 어색했음 — 단일 행으로) ──
@@ -6276,14 +6299,14 @@ def render_quest_page() -> None:
         _total = course_card_count(st.session_state.course_id)
         _next_idx = st.session_state.course_idx + 1
         if _next_idx > _total:
-            _btn_label = f"🏁 코스 마무리 — 칭호 확인 ({_total}/{_total})"
-            _btn_quick = "🏁 코스 마무리"
+            _btn_label = f"{T['quest_finish_btn']} ({_total}/{_total})"
+            _btn_quick = T["quest_finish_btn"].split(' — ')[0]
         else:
-            _btn_label = f"📜 다음 단서로 ({_next_idx}/{_total})"
-            _btn_quick = f"⏭ 다음 단서 ({_next_idx}/{_total})"
+            _btn_label = f"{T['quest_next_clue_btn']} ({_next_idx}/{_total})"
+            _btn_quick = f"⏭ {T['hint_next_line']} ({_next_idx}/{_total})"
     else:
         _btn_label = T["quest_next_btn"]
-        _btn_quick = "⏭ 다음 문제"
+        _btn_quick = f"⏭ {T['hint_next_line']}"
 
     st.markdown(
         f'<div class="quest-result-panel {result_cls}">'
