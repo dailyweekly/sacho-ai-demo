@@ -2007,6 +2007,112 @@ st.markdown(
         .next-course-rec-name { font-size: 14px; }
     }
 
+    /* ── 검색 0건 / 사료 못 찾음 — 따뜻한 empty 카드 (A4) ── */
+    .empty-result-card {
+        display: flex; gap: 18px; align-items: center;
+        margin: 14px 0;
+        padding: 22px 24px;
+        background: #FBF7F2;
+        border: 2.5px dashed var(--ink-soft);
+        border-radius: 18px;
+        text-align: left;
+    }
+    .empty-result-char {
+        flex: 0 0 140px;
+        animation: float-y 4s ease-in-out infinite;
+    }
+    .empty-result-char img { max-width: 100%; height: auto; }
+    .empty-result-text { flex: 1; min-width: 0; }
+    .empty-result-text p {
+        margin: 0;
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 15px;
+        color: var(--ink);
+        line-height: 1.55;
+        word-break: keep-all;
+    }
+    @media (max-width: 560px) {
+        .empty-result-card { flex-direction: column; text-align: center; padding: 18px; }
+        .empty-result-char { flex: 0 0 auto; max-width: 140px; }
+    }
+    @media (max-width: 420px) {
+        .empty-result-text p { font-size: 14px; }
+    }
+
+    /* ── 마일스톤 축하 카드 — 50/100/132 사료 도달 (A3) ── */
+    .milestone-card {
+        display: flex; gap: 18px; align-items: center;
+        margin: 18px 0;
+        padding: 18px 22px;
+        background:
+          linear-gradient(135deg, #FFE9A6 0%, #FFD55A 100%);
+        border: 3px solid var(--ink);
+        border-radius: 20px;
+        box-shadow: 5px 5px 0 var(--ink);
+        position: relative;
+        overflow: hidden;
+        animation: milestone-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes milestone-pop {
+        0%   { opacity: 0; transform: scale(0.85) translateY(8px); }
+        60%  { opacity: 1; transform: scale(1.04); }
+        100% { transform: scale(1); }
+    }
+    /* 컨페티 점 — 카드 안에서 흩날림 */
+    .milestone-card::before,
+    .milestone-card::after {
+        content: "✨";
+        position: absolute;
+        font-size: 22px;
+        opacity: 0.55;
+        animation: ms-twinkle 2.2s ease-in-out infinite;
+    }
+    .milestone-card::before { top: 8px; left: 12px; }
+    .milestone-card::after  { bottom: 8px; right: 14px; animation-delay: 1.1s; }
+    @keyframes ms-twinkle {
+        0%, 100% { opacity: 0.3; transform: scale(0.85) rotate(0deg); }
+        50%      { opacity: 0.8; transform: scale(1.15) rotate(15deg); }
+    }
+    .milestone-char {
+        flex: 0 0 130px;
+        position: relative;
+        z-index: 1;
+    }
+    .milestone-char img {
+        max-width: 100%; height: auto;
+        filter: drop-shadow(0 4px 6px rgba(58,42,31,0.18));
+    }
+    .ms-bounce { animation: ms-bounce 1.4s ease-in-out infinite; display: block; }
+    @keyframes ms-bounce {
+        0%, 100% { transform: translateY(0); }
+        50%      { transform: translateY(-5px); }
+    }
+    .milestone-body { flex: 1; min-width: 0; z-index: 1; }
+    .milestone-title {
+        margin: 0 0 6px 0;
+        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 22px;
+        color: var(--red-deep);
+        letter-spacing: 0.3px;
+        word-break: keep-all;
+    }
+    .milestone-desc {
+        margin: 0;
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 14.5px;
+        color: var(--ink);
+        line-height: 1.5;
+        word-break: keep-all;
+    }
+    @media (max-width: 560px) {
+        .milestone-card { flex-direction: column; text-align: center; padding: 16px; }
+        .milestone-char { flex: 0 0 auto; }
+    }
+    @media (max-width: 420px) {
+        .milestone-title { font-size: 18px; }
+        .milestone-desc { font-size: 13px; }
+    }
+
     /* ── 이어서 하기 카드 — 미완료 코스 복구 (P4) ── */
     .resume-card {
         margin: 14px 0 8px 0;
@@ -5552,8 +5658,21 @@ def render_collection_page() -> None:
     )
 
     if not filtered:
-        st.info(T["col_no_results"])
-        if st.button(T["col_clear_filter"], key="col_clear_filter_btn"):
+        # 신규 c_no_results 캐릭터 + 멘트 카드 (A4) — 단순 info 보다 따뜻
+        from pathlib import Path as _PathNR
+        _nr_png = (_PathNR(__file__).parent / "assets" / "c_no_results.png")
+        _nr_pose = "no_results" if _nr_png.exists() else "facedown"
+        st.markdown(
+            f'<div class="empty-result-card">'
+            f'  <div class="empty-result-char">{char_img(_nr_pose, width=140)}</div>'
+            f'  <div class="empty-result-text">'
+            f'    <p>{T["col_no_results"]}</p>'
+            f'  </div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        if st.button(T["col_clear_filter"], key="col_clear_filter_btn",
+                     type="primary"):
             for k in ("col_filter_era_sel", "col_filter_sort_sel", "col_filter_q"):
                 st.session_state.pop(k, None)
             st.rerun()
@@ -6440,17 +6559,29 @@ def render_quest_page() -> None:
                     exclude_ids=st.session_state.q_seen_ids[-10:],
                 )
             if card is None:
-                # dead-end 방지 — 다음 액션 버튼 명시 (4언어)
+                # dead-end 방지 — c_lost 캐릭터 + 다음 액션 버튼 (A5, U7)
                 _err_msgs = {
                     "ko": "사료를 찾지 못했소이다. 다른 코스를 골라 보시구려.",
                     "en": "Couldn't find a clue. Please pick a different course.",
                     "ja": "史料が見つかりませぬ。別のコースをお選びくだされ。",
                     "zh": "未找到史料。请选择其他路线。",
                 }
-                st.error(_err_msgs.get(st.session_state.language, _err_msgs["ko"]))
+                from pathlib import Path as _PathLost
+                _lost_png = (_PathLost(__file__).parent / "assets" / "c_lost.png")
+                _lost_pose = "lost" if _lost_png.exists() else "confused"
+                st.markdown(
+                    f'<div class="empty-result-card">'
+                    f'  <div class="empty-result-char">{char_img(_lost_pose, width=140)}</div>'
+                    f'  <div class="empty-result-text">'
+                    f'    <p>{_err_msgs.get(st.session_state.language, _err_msgs["ko"])}</p>'
+                    f'  </div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
                 if st.button(T["pick_other_course"],
                              key="course_err_pick_other",
-                             use_container_width=True):
+                             use_container_width=True,
+                             type="primary"):
                     st.session_state.course_finished = False
                     st.session_state.course_idx = 0
                     st.session_state.course_score = 0
@@ -6769,22 +6900,78 @@ def render_quest_page() -> None:
     if cards:
         render_evidence_cards(cards)
         render_evidence_map(cards)
-        # 수집 milestone — 10/30/50/100 사료 도달 시 다음 render 에 toast
+        # 수집 milestone — 10/30/50/100/132 사료 도달 시 처리.
+        # 10/30 은 toast (가벼움), 50/100/132 은 인라인 축하 카드 (임팩트)
         _before = len(st.session_state.collection)
         for cc in cards:
             st.session_state.collection[cc.id] = cc
         _after = len(st.session_state.collection)
-        _milestones = {
-            10:  ("📚 사료 10개 수집! 보관함이 부풀기 시작했소", "📚"),
-            30:  ("📚 사료 30개! 사관 견습 통과 — 두루마리 정리가 능숙해지오", "🌿"),
-            50:  ("🏛 사료 50개 수집! 사관 동무 칭호의 자격이오", "🏛"),
-            100: ("👑 사료 100개! 두루마리 100권의 주인이시오", "👑"),
+        _ms_thresholds = (10, 30, 50, 100, 132)
+        _ms_msgs = {
+            "ko": {
+                10:  ("📚 사료 10개 수집!", "보관함이 부풀기 시작했소."),
+                30:  ("🌿 사료 30개 수집!", "사관 견습 통과 — 두루마리 정리가 능숙해지오."),
+                50:  ("🏛 사료 50개 수집!", "사관 동무 칭호의 자격이오."),
+                100: ("👑 사료 100개 달성!", "두루마리 100권의 주인이시오. 사관이 머리를 숙이오."),
+                132: ("🏆 모든 사료 수집 완료!", "이제 그대가 사관이외다."),
+            },
+            "en": {
+                10:  ("📚 10 Sacho!", "Your scrolls begin to fill."),
+                30:  ("🌿 30 Sacho!", "Apprentice level cleared."),
+                50:  ("🏛 50 Sacho!", "Worthy of the Sagwan's Companion title."),
+                100: ("👑 100 Sacho!", "Master of a hundred scrolls. The Sagwan bows."),
+                132: ("🏆 All Sacho collected!", "You ARE the Sagwan now."),
+            },
+            "ja": {
+                10:  ("📚 史草10!", "巻物が増え始めました。"),
+                30:  ("🌿 史草30!", "見習いを修了。"),
+                50:  ("🏛 史草50!", "史官の同行の資格あり。"),
+                100: ("👑 史草100!", "百巻の主。史官も頭を下げます。"),
+                132: ("🏆 全史料制覇!", "今あなたが史官です。"),
+            },
+            "zh": {
+                10:  ("📚 史草10!", "卷子开始堆起来了。"),
+                30:  ("🌿 史草30!", "见习毕业。"),
+                50:  ("🏛 史草50!", "史官之伴名号近矣。"),
+                100: ("👑 史草100!", "百卷之主,史官也低头致敬。"),
+                132: ("🏆 史料全收!", "您就是史官。"),
+            },
         }
-        for _n in (10, 30, 50, 100):
+        _lang = st.session_state.language
+        _ms_lang_msgs = _ms_msgs.get(_lang, _ms_msgs["ko"])
+        for _n in _ms_thresholds:
             if _before < _n <= _after:
-                _msg, _ico = _milestones[_n]
-                st.session_state._pending_toast = (_msg, _ico)
+                _t, _d = _ms_lang_msgs[_n]
+                if _n >= 50:
+                    # 임팩트 마일스톤 — 인라인 축하 카드 (다음 render 에 노출)
+                    st.session_state._pending_milestone = (_n, _t, _d)
+                else:
+                    # 작은 마일스톤 — toast 만
+                    st.session_state._pending_toast = (
+                        f"{_t} {_d}", _t.split()[0],
+                    )
                 break
+
+        # 직전 답변에서 큰 마일스톤 트리거 — 인라인 축하 카드 렌더
+        _ms = st.session_state.pop("_pending_milestone", None)
+        if _ms:
+            _ms_n, _ms_t, _ms_d = _ms
+            # c_milestone 자산 있으면 사용, 없으면 celebrate fallback
+            from pathlib import Path as _PathMs
+            _ms_png = (_PathMs(__file__).parent / "assets" / "c_milestone.png")
+            _ms_pose = "milestone" if _ms_png.exists() else "celebrate"
+            st.markdown(
+                f'<div class="milestone-card">'
+                f'  <div class="milestone-char">'
+                f'    {char_img(_ms_pose, width=130, css_class="ms-bounce")}'
+                f'  </div>'
+                f'  <div class="milestone-body">'
+                f'    <p class="milestone-title">{_ms_t}</p>'
+                f'    <p class="milestone-desc">{_ms_d}</p>'
+                f'  </div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
     # 다음 문제 / 코스 다음 단서 / 코스 종료
     st.markdown('<div style="height:10px"></div>', unsafe_allow_html=True)
@@ -6956,9 +7143,15 @@ if user_query:
 
     with st.chat_message("assistant", avatar="📜"):
         placeholder = st.empty()
+        # 채팅 응답 생성 중 — 신규 c_replying (노트북에서 답변 정리) 우선,
+        # 없으면 기존 writing 으로 graceful fallback
+        from pathlib import Path as _PathReply
+        _reply_pose = "replying" if (
+            _PathReply(__file__).parent / "assets" / "c_replying.png"
+        ).exists() else "writing"
         placeholder.markdown(
             f'<div class="thinking">'
-            f'<span class="thinking-char">{char_img("writing", width=60)}</span>'
+            f'<span class="thinking-char">{char_img(_reply_pose, width=70)}</span>'
             f'<span>{T["thinking"]}<span class="thinking-dots"></span></span>'
             f'</div>',
             unsafe_allow_html=True,
