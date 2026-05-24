@@ -1,8 +1,13 @@
-"""브라우저 localStorage 영속화 — Streamlit session_state 백업·복원.
+"""브라우저 localStorage 영속화 — 멀티 프로파일 지원.
 
-Streamlit 기본 session_state 는 웹소켓 세션 단위로만 유지 (탭 닫으면 소실).
-이 모듈은 streamlit-local-storage 컴포넌트를 통해 사용자별 브라우저
-localStorage 에 핵심 진행 상태를 저장해, 새로고침·재방문 시 자동 복원.
+핵심 모델: 한 브라우저에 여러 "사관 두루마리(프로파일)"가 공존.
+사용자는 게이트 통과 후 닉네임을 선택해 자기 진행을 분리.
+
+localStorage 구조:
+  sacho_ai_profiles_v1      → ["희주", "민호", ...] (등록된 프로파일 목록)
+  sacho_ai_current_v1       → "희주"                (현재 활성 프로파일)
+  sacho_ai_profile_희주     → {...} (해당 프로파일의 진행 상태 JSON)
+  sacho_ai_profile_민호     → {...}
 
 저장 대상 (~5KB 미만):
   - 환경: language, mode
@@ -11,6 +16,7 @@ localStorage 에 핵심 진행 상태를 저장해, 새로고침·재방문 시 
   - 코스: course_id, course_idx, course_score, course_finished,
           completed_courses, play_mode, quest_theme
   - 본 적 있는 Q ID (중복 출제 방지): q_seen_ids (최근 50개만)
+  - 프로파일 메타: created_at, last_played_at, nickname
 
 저장 안 함 (재생성 가능 / 너무 큼):
   - current_q (LLM 생성 — 다음 진입 시 재생성)
@@ -21,10 +27,15 @@ localStorage 에 핵심 진행 상태를 저장해, 새로고침·재방문 시 
 from __future__ import annotations
 
 import json
+import re
+import time
 from typing import Any
 
-# 단일 키 하나에 dict 통째로 저장 — localStorage R/W 횟수 최소화
-STORAGE_KEY = "sacho_ai_state_v1"
+# ── localStorage 키 ──
+PROFILE_LIST_KEY = "sacho_ai_profiles_v1"        # 모든 프로파일 닉네임 목록
+CURRENT_PROFILE_KEY = "sacho_ai_current_v1"      # 현재 활성 프로파일
+PROFILE_DATA_PREFIX = "sacho_ai_profile_"        # + sanitized_nickname
+LEGACY_SINGLE_KEY = "sacho_ai_state_v1"          # 구 단일 키 (마이그레이션용)
 
 # 영속화 대상 session_state 키 — 추가/삭제 시 여기만 수정
 PERSIST_KEYS = [
@@ -41,17 +52,17 @@ PERSIST_KEYS = [
     "_completed_courses_list",  # set → list 변환
     # 중복 출제 방지
     "q_seen_ids",
-    # 랜딩 지도 상태 (사소하지만 일관성)
+    # 랜딩 지도 상태
     "landing_map_collapsed",
 ]
 
-# 컬렉션은 카드 객체로 들어 있으므로 ID 리스트로 별도 슬롯에 저장
-# (load 시 ID → SourceCard 매핑은 호출자가 수행)
+# 닉네임 검증 규칙
+NICK_RE = re.compile(r"^[가-힣a-zA-Z0-9_\- ]{1,12}$")
+MAX_PROFILES = 8  # 한 브라우저당 최대 프로파일 수
 
 
 def _make_local_storage():
     """LocalStorage 컴포넌트 인스턴스 — 단일 import 지점.
-
     streamlit-local-storage 가 없으면 None (graceful — 영속화 비활성).
     """
     try:
@@ -60,17 +71,145 @@ def _make_local_storage():
     except ImportError:
         return None
     except Exception:
-        # 컴포넌트 init 자체가 실패 (Streamlit 환경 외 등)
         return None
 
 
+def _profile_key(nickname: str) -> str:
+    """닉네임 → localStorage 키. 영문/숫자/한글 그대로, 공백·기호는 안전 처리."""
+    # 키에 안전한 문자만 (한글·영숫자·언더스코어). 그 외 모두 _.
+    safe = re.sub(r"[^\w가-힣]+", "_", nickname.strip())
+    return f"{PROFILE_DATA_PREFIX}{safe}"
+
+
+def is_valid_nickname(name: str) -> bool:
+    """닉네임 유효성 — 1~12자, 한글/영숫자/공백/_/-."""
+    if not name or not isinstance(name, str):
+        return False
+    return bool(NICK_RE.match(name.strip()))
+
+
+def _read_json(ls, key: str) -> Any:
+    """ls.getItem(key) → JSON 디코드. 실패/없음 = None."""
+    try:
+        raw = ls.getItem(key)
+        if not raw:
+            return None
+        if isinstance(raw, str):
+            return json.loads(raw)
+        if isinstance(raw, (dict, list)):
+            return raw
+        return None
+    except Exception:
+        return None
+
+
+def _write_json(ls, key: str, value: Any) -> None:
+    """JSON 인코드 → ls.setItem(key)."""
+    try:
+        ls.setItem(key, json.dumps(value, ensure_ascii=False))
+    except Exception as e:
+        import sys
+        print(f"[persist] write '{key}' failed: {e}", file=sys.stderr)
+
+
+# ─────────────────────────────────────────────────────────────
+# 프로파일 메타 — 목록 + 현재 활성
+# ─────────────────────────────────────────────────────────────
+
+def list_profiles(ls=None) -> list[dict]:
+    """등록된 프로파일 메타 리스트 반환.
+    각 항목: {nickname, credits, collection_n, completed_n, last_played_at}.
+    최근 사용 순 정렬.
+    """
+    ls = ls or _make_local_storage()
+    if ls is None:
+        return []
+    nicks = _read_json(ls, PROFILE_LIST_KEY) or []
+    if not isinstance(nicks, list):
+        return []
+    profiles = []
+    for nick in nicks:
+        data = _read_json(ls, _profile_key(nick)) or {}
+        profiles.append({
+            "nickname": nick,
+            "credits": int(data.get("credits", 0) or 0),
+            "collection_n": len(data.get("_collection_ids") or []),
+            "completed_n": len(data.get("_completed_courses_list") or []),
+            "best_streak": int(data.get("best_streak", 0) or 0),
+            "last_played_at": float(data.get("_last_played_at", 0) or 0),
+        })
+    # 최근 사용 순
+    profiles.sort(key=lambda p: p["last_played_at"], reverse=True)
+    return profiles
+
+
+def get_current_profile(ls=None) -> str | None:
+    """현재 활성 프로파일 닉네임 (없으면 None)."""
+    ls = ls or _make_local_storage()
+    if ls is None:
+        return None
+    v = _read_json(ls, CURRENT_PROFILE_KEY)
+    if isinstance(v, str) and v.strip():
+        return v.strip()
+    return None
+
+
+def set_current_profile(nickname: str, ls=None) -> None:
+    """현재 활성 프로파일 지정 + 프로파일 목록에 (없으면) 등록."""
+    ls = ls or _make_local_storage()
+    if ls is None:
+        return
+    nick = nickname.strip()
+    if not is_valid_nickname(nick):
+        return
+    # 1) current
+    _write_json(ls, CURRENT_PROFILE_KEY, nick)
+    # 2) list 에 등록 (중복 방지, MAX_PROFILES 제한)
+    nicks = _read_json(ls, PROFILE_LIST_KEY) or []
+    if not isinstance(nicks, list):
+        nicks = []
+    if nick not in nicks:
+        nicks.insert(0, nick)
+        nicks = nicks[:MAX_PROFILES]
+        _write_json(ls, PROFILE_LIST_KEY, nicks)
+
+
+def delete_profile(nickname: str, ls=None) -> None:
+    """프로파일 삭제 — 데이터 + 목록에서 제거.
+    현재 활성이면 current 도 None 으로."""
+    ls = ls or _make_local_storage()
+    if ls is None:
+        return
+    nick = nickname.strip()
+    # 1) 데이터 삭제
+    try:
+        ls.deleteItem(_profile_key(nick))
+    except Exception:
+        pass
+    # 2) 목록에서 제거
+    nicks = _read_json(ls, PROFILE_LIST_KEY) or []
+    if nick in nicks:
+        nicks.remove(nick)
+        _write_json(ls, PROFILE_LIST_KEY, nicks)
+    # 3) current 였으면 해제
+    if get_current_profile(ls) == nick:
+        try:
+            ls.deleteItem(CURRENT_PROFILE_KEY)
+        except Exception:
+            pass
+
+
+# ─────────────────────────────────────────────────────────────
+# 프로파일 단위 상태 R/W
+# ─────────────────────────────────────────────────────────────
+
 def _snapshot_for_save(session_state: dict) -> dict[str, Any]:
-    """session_state → 직렬화 가능 dict 변환."""
+    """session_state → 직렬화 가능 dict."""
     out: dict[str, Any] = {}
     for k in PERSIST_KEYS:
         if k == "_collection_ids":
             coll = session_state.get("collection") or {}
-            out[k] = list(coll.keys())[:200]  # 안전 상한
+            out[k] = list(coll.keys())[:200]
             continue
         if k == "_completed_courses_list":
             cc = session_state.get("completed_courses") or set()
@@ -82,82 +221,55 @@ def _snapshot_for_save(session_state: dict) -> dict[str, Any]:
         v = session_state.get(k)
         if v is None:
             continue
-        # set → list (JSON 직렬화 호환)
         if isinstance(v, set):
             out[k] = sorted(v)
         elif isinstance(v, (str, int, float, bool, list, dict)):
             out[k] = v
-        # 그 외 (datetime, custom obj 등) 은 skip — 영속화 대상에 없어야 함
+    # 프로파일 메타 — 마지막 플레이 시각 (목록 정렬용)
+    out["_last_played_at"] = time.time()
     return out
 
 
-def save_state(session_state: dict, ls=None) -> None:
-    """session_state 의 PERSIST_KEYS 를 localStorage 에 1회 write.
-
-    호출 시점 권장: 답변 완료, 코스 완주, 언어/모드 변경, 컬렉션 변경 등
-    의미 있는 상태 변화 직후 (매 rerun 마다 호출 X — 컴포넌트 비용).
-    """
+def save_state(session_state: dict, nickname: str, ls=None) -> None:
+    """프로파일 단위 저장 — 지정 닉네임 슬롯에 write."""
     ls = ls or _make_local_storage()
-    if ls is None:
+    if ls is None or not nickname:
+        return
+    nick = nickname.strip()
+    if not is_valid_nickname(nick):
         return
     try:
         payload = _snapshot_for_save(dict(session_state))
-        ls.setItem(STORAGE_KEY, json.dumps(payload, ensure_ascii=False))
+        _write_json(ls, _profile_key(nick), payload)
     except Exception as e:
-        # 영속화 실패는 silent (앱 사용성 우선) — 콘솔에만
         import sys
-        print(f"[persistence] save failed: {e}", file=sys.stderr)
+        print(f"[persist] save failed: {e}", file=sys.stderr)
 
 
-def load_state(session_state: dict, ls=None) -> dict[str, Any] | None:
-    """localStorage 에서 1회 read → dict 반환 (없거나 실패 시 None).
-
-    호출자가 직접 session_state 에 머지 — set 복원·collection 카드 매핑 등.
-    """
+def load_state(nickname: str, ls=None) -> dict[str, Any] | None:
+    """프로파일 단위 로드."""
     ls = ls or _make_local_storage()
-    if ls is None:
+    if ls is None or not nickname:
         return None
-    try:
-        raw = ls.getItem(STORAGE_KEY)
-        if not raw:
-            return None
-        if isinstance(raw, str):
-            return json.loads(raw)
-        # 일부 버전이 dict 반환 가능
-        if isinstance(raw, dict):
-            return raw
+    nick = nickname.strip()
+    if not is_valid_nickname(nick):
         return None
-    except Exception as e:
-        import sys
-        print(f"[persistence] load failed: {e}", file=sys.stderr)
-        return None
+    return _read_json(ls, _profile_key(nick))
 
 
 def apply_loaded(session_state: dict, loaded: dict[str, Any],
                  corpus_cards: list | None = None) -> None:
-    """load_state 결과를 session_state 에 머지 — 타입 복원 포함.
-
-    Args:
-        session_state: st.session_state (dict-like)
-        loaded: load_state 반환 dict
-        corpus_cards: 컬렉션 카드 ID → SourceCard 매핑용 (옵션)
-    """
+    """load 결과를 session_state 에 머지 — 타입 복원 포함."""
     if not loaded:
         return
-
-    # 단순 키 — 그대로 머지
     for k in PERSIST_KEYS:
         if k.startswith("_"):
             continue
         if k in loaded and loaded[k] is not None:
             session_state[k] = loaded[k]
-
-    # _completed_courses_list → set 복원
     cc_list = loaded.get("_completed_courses_list")
     if cc_list:
         session_state["completed_courses"] = set(cc_list)
-
-    # _collection_ids → 카드 객체 매핑 (corpus 필요)
     col_ids = loaded.get("_collection_ids")
     if col_ids and corpus_cards is not None:
         by_id = {c.id: c for c in corpus_cards}
@@ -166,20 +278,58 @@ def apply_loaded(session_state: dict, loaded: dict[str, Any],
         }
 
 
-def clear_state(ls=None) -> None:
-    """localStorage 의 사초 AI 키만 삭제 (다른 사이트 데이터에 영향 없음)."""
+# ─────────────────────────────────────────────────────────────
+# 마이그레이션 (구 단일 키 → 첫 프로파일)
+# ─────────────────────────────────────────────────────────────
+
+def has_legacy_state(ls=None) -> bool:
+    """구 단일 키 (sacho_ai_state_v1) 에 데이터 있는지."""
+    ls = ls or _make_local_storage()
+    if ls is None:
+        return False
+    return _read_json(ls, LEGACY_SINGLE_KEY) is not None
+
+
+def migrate_legacy_to_profile(nickname: str, ls=None) -> bool:
+    """구 단일 키 데이터를 새 프로파일로 복사. 성공 시 True.
+    이후 set_current_profile 호출 권장."""
+    ls = ls or _make_local_storage()
+    if ls is None:
+        return False
+    legacy = _read_json(ls, LEGACY_SINGLE_KEY)
+    if not legacy:
+        return False
+    nick = nickname.strip()
+    if not is_valid_nickname(nick):
+        return False
+    legacy["_last_played_at"] = time.time()
+    _write_json(ls, _profile_key(nick), legacy)
+    # 목록에 등록
+    nicks = _read_json(ls, PROFILE_LIST_KEY) or []
+    if nick not in nicks:
+        nicks.insert(0, nick)
+        _write_json(ls, PROFILE_LIST_KEY, nicks)
+    # 구 키는 보존 (사용자가 명시적으로 비울 때까지) — 안전 우선
+    return True
+
+
+def clear_legacy(ls=None) -> None:
+    """구 단일 키 삭제 (마이그레이션 후 정리용)."""
     ls = ls or _make_local_storage()
     if ls is None:
         return
     try:
-        ls.deleteItem(STORAGE_KEY)
-    except Exception as e:
-        import sys
-        print(f"[persistence] clear failed: {e}", file=sys.stderr)
+        ls.deleteItem(LEGACY_SINGLE_KEY)
+    except Exception:
+        pass
 
+
+# ─────────────────────────────────────────────────────────────
+# 유틸
+# ─────────────────────────────────────────────────────────────
 
 def has_resumable_course(session_state: dict) -> bool:
-    """이어서 할 만한 코스 진행 상태가 있는지 — 랜딩의 '이어서 하기' 카드 조건."""
+    """이어서 할 만한 코스 진행 상태가 있는지 — 랜딩 카드 조건."""
     return (
         session_state.get("play_mode") == "course"
         and (session_state.get("course_idx") or 0) > 0
@@ -188,8 +338,35 @@ def has_resumable_course(session_state: dict) -> bool:
     )
 
 
+def clear_state(nickname: str | None = None, ls=None) -> None:
+    """프로파일 데이터만 삭제 (목록·current 유지) — '진행 상태 초기화' 용.
+    nickname=None 이면 current 프로파일 대상."""
+    ls = ls or _make_local_storage()
+    if ls is None:
+        return
+    nick = nickname or get_current_profile(ls)
+    if not nick:
+        return
+    try:
+        ls.deleteItem(_profile_key(nick))
+    except Exception:
+        pass
+
+
 __all__ = [
-    "STORAGE_KEY", "PERSIST_KEYS",
+    # 키
+    "PROFILE_LIST_KEY", "CURRENT_PROFILE_KEY",
+    "PROFILE_DATA_PREFIX", "LEGACY_SINGLE_KEY",
+    "PERSIST_KEYS", "MAX_PROFILES",
+    # 검증
+    "is_valid_nickname",
+    # 프로파일 메타
+    "list_profiles", "get_current_profile", "set_current_profile",
+    "delete_profile",
+    # 상태 R/W
     "save_state", "load_state", "apply_loaded", "clear_state",
+    # 마이그레이션
+    "has_legacy_state", "migrate_legacy_to_profile", "clear_legacy",
+    # 유틸
     "has_resumable_course",
 ]

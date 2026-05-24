@@ -65,6 +65,16 @@ from core.persistence import (
     apply_loaded as _persist_apply,
     clear_state as _persist_clear,
     has_resumable_course as _has_resumable,
+    # 멀티 프로파일
+    list_profiles as _list_profiles,
+    get_current_profile as _get_current_profile,
+    set_current_profile as _set_current_profile,
+    delete_profile as _delete_profile,
+    is_valid_nickname as _is_valid_nickname,
+    has_legacy_state as _has_legacy_state,
+    migrate_legacy_to_profile as _migrate_legacy,
+    clear_legacy as _clear_legacy,
+    MAX_PROFILES as _MAX_PROFILES,
 )
 from core.quest import (
     generate_question, pick_card, QUEST_THEME_KEYWORDS,
@@ -2113,6 +2123,91 @@ st.markdown(
         .milestone-desc { font-size: 13px; }
     }
 
+    /* ── 닉네임 입장 화면 (N2) ─────────────────────────── */
+    .profile-picker {
+        max-width: 560px;
+        margin: 24px auto 8px auto;
+        text-align: center;
+    }
+    .profile-picker-card {
+        padding: 28px 24px 20px 24px;
+        background:
+          linear-gradient(135deg, #FFF8E5 0%, #F2EBD9 100%);
+        border: 3px solid var(--ink);
+        border-radius: 22px;
+        box-shadow: 5px 5px 0 var(--ink);
+        animation: profile-card-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes profile-card-in {
+        from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .profile-picker-char {
+        margin-bottom: 12px;
+        animation: float-y 4s ease-in-out infinite;
+    }
+    .profile-picker-card h2 {
+        margin: 0;
+        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 26px;
+        color: var(--red-deep);
+        letter-spacing: 0.5px;
+    }
+    .profile-picker-sub {
+        margin: 8px 0 0 0;
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 14.5px;
+        color: var(--ink);
+    }
+    .profile-existing-h {
+        max-width: 560px;
+        margin: 22px auto 8px auto !important;
+        padding-bottom: 6px;
+        border-bottom: 1.5px dashed var(--ink-soft);
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-size: 15px !important;
+        color: var(--ink) !important;
+    }
+    /* 마이그레이션 안내 카드 */
+    .profile-migrate-card {
+        max-width: 560px;
+        margin: 14px auto 6px auto;
+        padding: 12px 16px;
+        background: #FFF7DA;
+        border: 1.5px dashed var(--ink-soft);
+        border-radius: 12px;
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 13.5px;
+        color: var(--ink);
+        text-align: center;
+        line-height: 1.5;
+    }
+    /* 톱바 프로파일 chip (N3) */
+    .profile-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        background: #FFF8E5;
+        border: 1.5px solid var(--ink);
+        border-radius: 999px;
+        box-shadow: 1.5px 1.5px 0 var(--ink);
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ink);
+        max-width: 100%;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    @media (max-width: 420px) {
+        .profile-picker-card h2 { font-size: 20px; }
+        .profile-picker-sub { font-size: 13px; }
+        .profile-existing-h { font-size: 13.5px !important; }
+    }
+
     /* ── 이어서 하기 카드 — 미완료 코스 복구 (P4) ── */
     .resume-card {
         margin: 14px 0 8px 0;
@@ -3853,34 +3948,23 @@ def init_state() -> None:
 
 init_state()
 
-# ─────────────────────────────────────────────────────────────
-# 브라우저 localStorage 영속화 — 첫 진입(또는 새로고침) 시 1회 복원.
-# session_state 의 "_persistence_loaded" 플래그로 중복 호출 방지.
-# ─────────────────────────────────────────────────────────────
-if not st.session_state.get("_persistence_loaded", False):
-    try:
-        _loaded = _persist_load(dict(st.session_state))
-        if _loaded:
-            from core.rag import load_corpus as _lc
-            _persist_apply(st.session_state, _loaded, corpus_cards=_lc())
-        st.session_state._persistence_loaded = True
-    except Exception as _e:
-        # 영속화 실패해도 앱은 정상 동작
-        import sys as _sys
-        print(f"[init] persistence load skipped: {_e}", file=_sys.stderr)
-        st.session_state._persistence_loaded = True
-
 
 def _persist_save_now() -> None:
-    """주요 이벤트 시 호출 — session_state 스냅샷을 localStorage 에 1회 저장.
+    """현재 프로파일 슬롯에 session_state 스냅샷을 1회 저장.
 
     매 rerun 호출은 컴포넌트 비용이 크므로, '의미 있는 변경' 직후에만 호출:
       - 답변 완료 / 코스 완주
       - 언어·모드 변경
       - 컬렉션 변경 (정답으로 사료 추가될 때)
+      - 프로파일 변경 직후 (1회 강제)
+
+    current_profile 미설정 시 no-op.
     """
+    nick = st.session_state.get("current_profile")
+    if not nick:
+        return
     try:
-        _persist_save(dict(st.session_state))
+        _persist_save(dict(st.session_state), nick)
     except Exception as _e:
         import sys as _sys
         print(f"[persist] save skipped: {_e}", file=_sys.stderr)
@@ -4563,6 +4647,149 @@ if _pw and not st.session_state.get("auth_ok"):
     st.stop()
 
 
+# ─────────────────────────────────────────────────────────────
+# 멀티 프로파일 게이트 — 사용자별 진행 분리
+# (같은 브라우저를 여러 사용자가 쓸 때 데이터 섞임 방지)
+# ─────────────────────────────────────────────────────────────
+
+def _load_profile_into_session(nickname: str) -> None:
+    """선택한 프로파일의 localStorage 데이터를 session_state 에 머지."""
+    try:
+        _data = _persist_load(nickname)
+        if _data:
+            from core.rag import load_corpus as _lc
+            _persist_apply(st.session_state, _data, corpus_cards=_lc())
+        st.session_state.current_profile = nickname
+        _set_current_profile(nickname)
+        st.session_state._profile_loaded = True
+        # 프로파일 전환 직후 한 번 강제 저장 (last_played_at 갱신)
+        _persist_save_now()
+    except Exception as _e:
+        import sys as _sys
+        print(f"[profile] load failed: {_e}", file=_sys.stderr)
+        st.session_state.current_profile = nickname
+        st.session_state._profile_loaded = True
+
+
+def render_profile_picker() -> None:
+    """닉네임 입장 화면 — 신규 닉네임 입력 또는 기존 프로파일 선택."""
+    _ = UI_TEXT[st.session_state.language]  # 게이트에서 언어 승계됨
+    st.markdown(
+        f'<div class="profile-picker">'
+        f'  <div class="profile-picker-card">'
+        f'    <div class="profile-picker-char">{char_img("happy", width=120)}</div>'
+        f'    <h2>{_["profile_welcome"]}</h2>'
+        f'    <p class="profile-picker-sub">{_["profile_subtitle"]}</p>'
+        f'  </div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    # 기존 프로파일 리스트
+    _existing = _list_profiles()
+
+    # 마이그레이션 안내 — 구 단일 키 데이터 있고, 프로파일 0개일 때
+    _show_migrate = (not _existing) and _has_legacy_state()
+
+    # ── 닉네임 입력 ──
+    with st.form("profile_form", clear_on_submit=False):
+        new_nick = st.text_input(
+            _["profile_input_label"],
+            value="",
+            max_chars=12,
+            placeholder=_["profile_input_ph"],
+            key="profile_new_nick",
+        )
+        submitted = st.form_submit_button(
+            _["profile_start_btn"],
+            use_container_width=True,
+            type="primary",
+        )
+    if submitted:
+        nick = (new_nick or "").strip()
+        if not _is_valid_nickname(nick):
+            st.error(_["profile_invalid"])
+        elif len(_existing) >= _MAX_PROFILES and nick not in [
+            p["nickname"] for p in _existing
+        ]:
+            st.warning(_["profile_max_reached"].format(n=_MAX_PROFILES))
+        else:
+            # 마이그레이션 — 구 단일 키 데이터 흡수 옵션
+            _do_migrate = st.session_state.pop("_migrate_legacy", False)
+            if _do_migrate:
+                _migrate_legacy(nick)
+                _clear_legacy()
+            _load_profile_into_session(nick)
+            st.rerun()
+
+    # ── 마이그레이션 안내 (옵션) ──
+    if _show_migrate:
+        st.markdown(
+            f'<div class="profile-migrate-card">'
+            f'  <p>{_["profile_migrate_q"]}</p>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        _mc1, _mc2 = st.columns(2)
+        with _mc1:
+            if st.checkbox(_["profile_migrate_yes"],
+                           value=st.session_state.get("_migrate_legacy", False),
+                           key="_migrate_legacy_chk"):
+                st.session_state._migrate_legacy = True
+            else:
+                st.session_state._migrate_legacy = False
+        with _mc2:
+            st.caption(_["profile_migrate_no"])
+
+    # ── 기존 프로파일 리스트 ──
+    if _existing:
+        st.markdown(
+            f'<h4 class="profile-existing-h">{_["profile_existing_h"]}</h4>',
+            unsafe_allow_html=True,
+        )
+        for prof in _existing:
+            pcol_a, pcol_b = st.columns([5, 1])
+            with pcol_a:
+                _meta = _["profile_meta_summary"].format(
+                    credits=prof["credits"],
+                    coll=prof["collection_n"],
+                    done=prof["completed_n"],
+                )
+                if st.button(
+                    f"👤  **{prof['nickname']}**  · {_meta}",
+                    key=f"prof_pick_{prof['nickname']}",
+                    use_container_width=True,
+                ):
+                    _load_profile_into_session(prof["nickname"])
+                    st.rerun()
+            with pcol_b:
+                if st.button(
+                    "🗑",
+                    key=f"prof_del_{prof['nickname']}",
+                    help=_["profile_delete_btn"],
+                    use_container_width=True,
+                ):
+                    # 1-step 삭제 (확인은 toast로) — UX 단순화
+                    _delete_profile(prof["nickname"])
+                    try:
+                        st.toast(_["profile_delete_done"], icon="🗑")
+                    except Exception:
+                        pass
+                    st.rerun()
+
+
+# 프로파일 게이트 — 현재 프로파일 미설정 시 picker 노출
+if not st.session_state.get("current_profile"):
+    # localStorage 에 저장된 current 가 있으면 자동 복원
+    _saved_current = _get_current_profile()
+    if _saved_current and _is_valid_nickname(_saved_current):
+        _load_profile_into_session(_saved_current)
+        st.rerun()  # 로드 후 자연스러운 첫 render
+    else:
+        render_profile_picker()
+        st.stop()
+
+
 # 여백 데코 캐릭터는 답변 중에도 거슬려서 제거
 
 
@@ -4589,6 +4816,35 @@ with bar_cols[0]:
         f'</a>',
         unsafe_allow_html=True,
     )
+    # 프로파일 chip — 클릭 시 프로파일 선택 화면으로 (N3)
+    _cur_nick = st.session_state.get("current_profile", "")
+    if _cur_nick:
+        _chip_label = T["profile_chip_label"].format(name=_cur_nick)
+        if st.button(
+            _chip_label,
+            key="topbar_profile_chip",
+            help=T["profile_change_btn"],
+            use_container_width=True,
+        ):
+            # 현재 진행은 이미 _persist_save_now 로 저장돼 있으므로 안전
+            # 프로파일만 비워서 picker 로 돌아감
+            st.session_state.current_profile = None
+            st.session_state.pop("_profile_loaded", None)
+            # picker 가 자동 복원하지 않도록 current 키도 비움
+            try:
+                from core.persistence import (
+                    CURRENT_PROFILE_KEY as _CK,
+                    _make_local_storage as _mls,
+                )
+                _ls = _mls()
+                if _ls is not None:
+                    try:
+                        _ls.deleteItem(_CK)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+            st.rerun()
 
 with bar_cols[1]:
     # 게임 모드 토글 (퀘스트 ↔ 자유 대화)
@@ -4748,12 +5004,14 @@ with bar_cols[5]:
                 key="reset_state_action",
                 use_container_width=True,
             ):
-                # 1) localStorage 비움
+                # 1) 현재 프로파일의 localStorage 데이터만 비움
+                #    (다른 프로파일 + 프로파일 목록은 보존)
                 try:
-                    _persist_clear()
+                    _persist_clear()  # nickname=None → current 프로파일 대상
                 except Exception:
                     pass
                 # 2) session_state 의 영속화 대상 키 모두 기본값으로
+                #    current_profile 은 유지 (사용자 자기 두루마리에 머무름)
                 _wipe_keys = (
                     "credits", "streak", "current_streak", "best_streak",
                     "total_attempts", "total_correct",
@@ -4761,7 +5019,7 @@ with bar_cols[5]:
                     "course_idx", "course_score", "course_finished",
                     "q_seen_ids", "messages", "current_q",
                     "eliminated_options", "qtypes_per_card",
-                    "_resume_dismissed", "_persistence_loaded",
+                    "_resume_dismissed",
                 )
                 for _wk in _wipe_keys:
                     st.session_state.pop(_wk, None)
