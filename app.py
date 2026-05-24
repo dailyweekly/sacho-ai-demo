@@ -2230,6 +2230,114 @@ st.markdown(
         .milestone-desc { font-size: 13px; }
     }
 
+    /* ── 📚 사료 인덱스 (S1) ────────────────────────────── */
+    .sources-header {
+        display: flex; gap: 18px; align-items: center;
+        margin: 12px 0 18px 0;
+        padding: 18px 22px;
+        background: linear-gradient(135deg, #FBF7F2 0%, #F2EBD9 100%);
+        border: 3px solid var(--ink);
+        border-radius: 22px;
+        box-shadow: 5px 5px 0 var(--ink);
+    }
+    .sources-char {
+        flex: 0 0 110px;
+        animation: float-y 4s ease-in-out infinite;
+    }
+    .sources-char img { max-width: 100%; height: auto; }
+    .sources-head-text { flex: 1; min-width: 0; }
+    .sources-head-text h3 {
+        margin: 0;
+        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 22px;
+        color: var(--red-deep);
+        letter-spacing: 0.4px;
+        word-break: keep-all;
+    }
+    .sources-head-text p {
+        margin: 6px 0 0 0;
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 13.5px;
+        color: var(--ink);
+    }
+    .sources-head-text b { color: var(--red-deep); font-weight: 700; }
+    .sources-group-h {
+        margin: 22px 0 10px 0 !important;
+        padding-bottom: 6px;
+        border-bottom: 2px solid var(--ink);
+        font-family: 'Yeon Sung', 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-size: 18px !important;
+        color: var(--ink) !important;
+        letter-spacing: 0.4px;
+    }
+    .sources-group-h small {
+        font-family: 'Noto Sans KR', sans-serif !important;
+        font-size: 12px !important;
+        color: var(--ink-soft) !important;
+        font-weight: 400;
+        margin-left: 4px;
+    }
+    .src-idx-card {
+        background: #FFFCEF;
+        border: 2px solid var(--ink);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        box-shadow: 2px 2px 0 var(--ink);
+    }
+    .src-idx-id {
+        font-family: 'Courier New', monospace;
+        font-size: 10px;
+        color: var(--ink-soft);
+        background: rgba(58,42,31,0.06);
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 3px;
+        margin-bottom: 6px;
+    }
+    .src-idx-title {
+        margin: 0 0 6px 0 !important;
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-size: 15px !important;
+        color: var(--ink) !important;
+        line-height: 1.35 !important;
+        font-weight: 700;
+        word-break: keep-all;
+    }
+    .src-idx-meta {
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 12px;
+        color: var(--ink-soft);
+        margin-bottom: 4px;
+    }
+    .src-idx-source {
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 11.5px;
+        color: var(--ink-soft);
+        margin-bottom: 8px;
+        word-break: keep-all;
+    }
+    .src-idx-details summary {
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 12.5px;
+        color: var(--ink);
+        cursor: pointer;
+        list-style: none;
+        padding: 4px 0;
+    }
+    .src-idx-details summary::before { content: "📖 "; }
+    .src-idx-details[open] summary::before { content: "📂 "; }
+    .src-idx-details a {
+        color: var(--red-deep);
+        text-decoration: none;
+        font-weight: 600;
+    }
+    .src-idx-details a:hover { text-decoration: underline; }
+    @media (max-width: 560px) {
+        .sources-header { flex-direction: column; text-align: center; padding: 16px; }
+        .sources-char { flex: 0 0 auto; }
+    }
+
     /* ── 🏆 리더보드 (R2) ──────────────────────────────── */
     .leaderboard-header {
         display: flex; gap: 18px; align-items: center;
@@ -5137,6 +5245,71 @@ def render_profile_picker() -> None:
                     st.rerun()
 
 
+def _seed_demo_profile() -> None:
+    """S2 — 데모 시드 프로파일 자동 채우기.
+    심사위원이 ?demo=showcase URL 로 진입 시 한 번에 모든 기능 둘러볼 수 있게
+    사초 80·컬렉션 18·완주 코스 2·연승 5 등 미리 채워둠."""
+    nick = T.get("demo_seed_nickname", "심사위원")
+    st.session_state.current_profile = nick
+    _set_current_profile(nick)
+    # 누적 통계
+    st.session_state.credits = 80
+    st.session_state.total_attempts = 12
+    st.session_state.total_correct = 10
+    st.session_state.current_streak = 3
+    st.session_state.best_streak = 5
+    # 완주 코스 2개 (정동 + 북촌)
+    st.session_state.completed_courses = {"jeongdong", "bukchon_kpdh"}
+    # 컬렉션 18개 — 다양한 시대·카테고리 샘플 (corpus 에서 ID 매핑)
+    try:
+        from core.rag import load_corpus as _lc_seed
+        _seed_ids = [
+            "sillok-001", "sillok-002", "sillok-007", "sillok-009", "sillok-010",  # 정동 코스
+            "kculture-006", "kculture-015", "kculture-016", "kculture-017",  # 케데헌·북촌
+            "place-003",  # 종묘
+            "hist-003", "hist-004",  # 신라
+            "gbg-001", "gbg-002", "gbg-003",  # 경복궁
+            "place-001", "place-006",  # 경복궁·첨성대
+            "mod-001",  # 근대
+        ]
+        _by_id = {c.id: c for c in _lc_seed()}
+        st.session_state.collection = {
+            cid: _by_id[cid] for cid in _seed_ids if cid in _by_id
+        }
+    except Exception:
+        st.session_state.collection = {}
+    # 코스는 중간 진행 X (시연자가 직접 시작)
+    st.session_state.course_id = "gbg_inside"  # 경복궁 안 — premium tier 시연
+    st.session_state.course_idx = 0
+    st.session_state.course_score = 0
+    st.session_state.course_finished = False
+    st.session_state.play_mode = "course"
+    st.session_state._profile_loaded = True
+    st.session_state._is_demo_seed = True
+    # 영속화 — 이후 새로고침에도 시드 상태 유지
+    _persist_save_now()
+
+
+# S2 — 데모 시드 URL 감지 (?demo=showcase) — 게이트 통과 + 현재 프로파일 X
+#       조건일 때만 발동. 한 번 발동 후 URL 정리.
+_demo_param = st.query_params.get("demo", "")
+if (_demo_param == "showcase"
+        and st.session_state.get("auth_ok")
+        and not st.session_state.get("current_profile")
+        and not st.session_state.get("_demo_seed_applied")):
+    st.session_state._demo_seed_applied = True
+    _seed_demo_profile()
+    try:
+        st.query_params.clear()
+    except Exception:
+        pass
+    try:
+        st.toast(T["demo_seed_toast"], icon="✨")
+    except Exception:
+        pass
+    st.rerun()
+
+
 # 프로파일 게이트 — 현재 프로파일 미설정 시 picker 노출
 if not st.session_state.get("current_profile"):
     # localStorage 에 저장된 current 가 있으면 자동 복원
@@ -5308,6 +5481,14 @@ with bar_cols[5]:
 
 with bar_cols[6]:
     with st.popover("⚙", use_container_width=True):
+        # S1 — 사료 인덱스 페이지 진입 (학자·심사용 데이터 신뢰성)
+        _is_src = st.session_state.view == "sources"
+        if st.button(T["sources_btn"], key="popover_sources_btn",
+                     use_container_width=True,
+                     help=T["sources_title"]):
+            st.session_state.view = "quest" if _is_src else "sources"
+            st.rerun()
+        st.markdown("---")
         st.markdown(f"**{T['settings_section']}**")
         st.session_state.show_rag_debug = st.toggle(
             T["toggle_rag_debug"],
@@ -6124,6 +6305,165 @@ def render_course_map(course_id: str, current_idx: int,
                      "size": 180, "color": "#2E6418"})
     st.markdown("##### 🗺 코스 지도")
     st.map(pd.DataFrame(rows), size="size", color="color")
+
+
+# ─────────────────────────────────────────────────────────────
+# 📚 사료 인덱스 페이지 (S1) — 데이터 신뢰성·투명성 어필
+# ─────────────────────────────────────────────────────────────
+
+# 시대 그룹 — 22개 era 값을 학술적 시대로 묶음 (학자 관점 정렬)
+_ERA_GROUPS = [
+    ("고대",       ["고조선", "고구려", "백제", "신라", "통일신라"]),
+    ("고려",       ["고려", "고려말", "고려·조선"]),
+    ("조선",       ["조선", "조선 전기간", "조선 전기~현대", "조선~현대"]),
+    ("조선말·대한제국",
+                   ["조선말", "조선말~일제강점기", "조선말~현대", "대한제국",
+                    "대한제국 → 일제강점기"]),
+    ("일제강점기·광복", ["일제강점기", "광복"]),
+    ("현대",       ["현대", "현대 (콘텐츠)", "현대 (발굴)"]),
+]
+
+
+def _era_group_of(era: str) -> str:
+    """era 값 → 학술 그룹명. 매핑 없으면 era 그대로."""
+    for group, eras in _ERA_GROUPS:
+        if era in eras:
+            return group
+    return era or "기타"
+
+
+def render_sources_index_page() -> None:
+    """132건 1차 사료 인덱스 — 시대 그룹 + 검색 + 통계 + 출처 링크."""
+    corpus = load_corpus()
+    n_total = len(corpus)
+    n_eras = len({_era_group_of(c.era or "") for c in corpus})
+    n_places = len({c.place for c in corpus if c.place})
+
+    # 헤더 + 통계
+    st.markdown(
+        f'<div class="sources-header">'
+        f'  <div class="sources-char">{char_img("reviewing", width=110)}</div>'
+        f'  <div class="sources-head-text">'
+        f'    <h3>{T["sources_title"]}</h3>'
+        f'    <p>{T["sources_subtitle"].format(n=n_total)}</p>'
+        f'  </div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+    # 통계 3-col
+    _sc1, _sc2, _sc3 = st.columns(3)
+    with _sc1:
+        st.metric(T["sources_stats_total"], n_total)
+    with _sc2:
+        st.metric(T["sources_stats_eras"], n_eras)
+    with _sc3:
+        st.metric(T["sources_stats_places"], n_places)
+
+    # 필터
+    f_col1, f_col2 = st.columns([2, 3])
+    with f_col1:
+        # 시대 옵션 — 카운트 포함
+        from collections import Counter as _Counter
+        _grp_counts = _Counter(_era_group_of(c.era or "") for c in corpus)
+        era_options = {f"📅 {T['sources_filter_era_all']} ({n_total})": "전체"}
+        for grp, eras in _ERA_GROUPS:
+            cnt = _grp_counts.get(grp, 0)
+            if cnt > 0:
+                era_options[f"📅 {grp} ({cnt})"] = grp
+        era_pick_label = st.selectbox(
+            T["sources_filter_era"],
+            list(era_options.keys()),
+            index=0,
+            key="src_era_sel",
+        )
+        era_pick = era_options[era_pick_label]
+    with f_col2:
+        q_search = st.text_input(
+            T["sources_search_ph"],
+            value="",
+            placeholder=T["sources_search_ph"],
+            key="src_search_q",
+            label_visibility="collapsed",
+        )
+
+    # 필터링
+    filtered = list(corpus)
+    if era_pick != "전체":
+        filtered = [c for c in filtered if _era_group_of(c.era or "") == era_pick]
+    if q_search.strip():
+        qlow = q_search.strip().lower()
+        filtered = [
+            c for c in filtered
+            if qlow in (c.title or "").lower()
+            or qlow in (c.place or "").lower()
+            or qlow in (c.source or "").lower()
+            or qlow in (c.summary or "").lower()
+            or any(qlow in (p or "").lower() for p in (c.related_persons or []))
+        ]
+
+    if not filtered:
+        st.markdown(
+            f'<div class="empty-result-card">'
+            f'  <div class="empty-result-char">{char_img("no_results", width=140)}</div>'
+            f'  <div class="empty-result-text"><p>{T["sources_no_results"]}</p></div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    st.caption(f"📋 {len(filtered)} / {n_total}")
+
+    # 시대 그룹별 묶어 렌더
+    # 그룹 순서를 _ERA_GROUPS 정의 순으로
+    group_order = [g for g, _ in _ERA_GROUPS]
+    grouped: dict[str, list] = {g: [] for g in group_order}
+    grouped["기타"] = []
+    for c in filtered:
+        g = _era_group_of(c.era or "")
+        grouped.setdefault(g, []).append(c)
+
+    for grp in list(group_order) + ["기타"]:
+        cards = grouped.get(grp, [])
+        if not cards:
+            continue
+        # 시대 그룹 헤더
+        st.markdown(
+            f'<h4 class="sources-group-h">{grp} <small>({len(cards)})</small></h4>',
+            unsafe_allow_html=True,
+        )
+        # 카드를 시간순(date) 정렬 — 없는 건 뒤로
+        cards.sort(key=lambda x: x.date or "9999")
+        # 2-col 그리드
+        cols = st.columns(2)
+        for i, c in enumerate(cards):
+            with cols[i % 2]:
+                _date = c.date or "—"
+                _place = c.place or "—"
+                _source = c.source or "—"
+                # 카드 (간소 — 클릭 시 details 펼침)
+                st.markdown(
+                    f'<div class="src-idx-card">'
+                    f'  <div class="src-idx-id">{c.id}</div>'
+                    f'  <h5 class="src-idx-title">{c.title}</h5>'
+                    f'  <div class="src-idx-meta">'
+                    f'    {T["sources_card_meta"].format(date=_date, place=_place)}'
+                    f'  </div>'
+                    f'  <div class="src-idx-source">'
+                    f'    {T["sources_card_source"].format(source=_source)}'
+                    f'  </div>'
+                    f'  <details class="src-idx-details">'
+                    f'    <summary>{c.summary[:80]}...</summary>'
+                    f'    <p style="margin-top:6px;font-size:13px;'
+                    f'color:#5C4A33;line-height:1.5;">{c.summary}</p>'
+                    f'    <div style="margin-top:8px;font-size:12.5px;">'
+                    f'      <a href="{c.source_url}" target="_blank">'
+                    f'        {T["sources_card_link"]}'
+                    f'      </a>'
+                    f'    </div>'
+                    f'  </details>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
 
 
 def _ranked_profiles_with_raw(sort_by: str = "credits") -> list[dict]:
@@ -7975,6 +8315,10 @@ if st.session_state.view == "collection":
 
 if st.session_state.view == "leaderboard":
     render_leaderboard_page()
+    st.stop()
+
+if st.session_state.view == "sources":
+    render_sources_index_page()
     st.stop()
 
 if st.session_state.view == "quest":
