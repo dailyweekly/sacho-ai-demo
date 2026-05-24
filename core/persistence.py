@@ -54,6 +54,12 @@ PERSIST_KEYS = [
     "q_seen_ids",
     # 랜딩 지도 상태
     "landing_map_collapsed",
+    # 수익화 (M3) — 활성화 전부터 데이터 수집
+    "user_plan",
+    "chat_total_calls",
+    "llm_total_calls",
+    "_chat_count_today",
+    "_chat_last_date",
 ]
 
 # 닉네임 검증 규칙

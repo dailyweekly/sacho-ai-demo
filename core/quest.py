@@ -273,6 +273,7 @@ COURSES: dict[str, dict[str, Any]] = {
         "name_zh": "🚶 贞洞·德寿宫 7线索 (步行1.8km)",
         "area_ko": "서울 중구 정동길 일대",
         "difficulty": 2, "est_minutes": 35, "distance_km": 1.8,
+        "tier": "free",
         "card_ids": [
             "sillok-009",   # 정동제일교회 (출발)
             "sillok-001",   # 아관파천 (구 러시아공사관 터)
@@ -290,6 +291,7 @@ COURSES: dict[str, dict[str, Any]] = {
         "name_zh": "🚶 钟路宫阙漫步5线索",
         "area_ko": "서울 종로구 (경복궁~창덕궁~창경궁~종묘)",
         "difficulty": 2, "est_minutes": 30, "distance_km": 2.0,
+        "tier": "premium",
         "card_ids": [
             "place-001",    # 경복궁
             "hist-011",     # 훈민정음 반포 (경복궁)
@@ -305,6 +307,7 @@ COURSES: dict[str, dict[str, Any]] = {
         "name_zh": "🎬 KPDH × 北村5线索",
         "area_ko": "서울 종로구 북촌·가회동·삼청동",
         "difficulty": 1, "est_minutes": 25, "distance_km": 1.5,
+        "tier": "free",
         "card_ids": [
             "kculture-017",  # KPDH 배경 ↔ 북촌 한옥마을
             "kculture-015",  # KPDH 헌트릭스 ↔ 무녀 전통
@@ -320,6 +323,7 @@ COURSES: dict[str, dict[str, Any]] = {
         "name_zh": "🎬 K内容 × 钟路·中区5场景",
         "area_ko": "서울 종로·중구 (정동~창덕궁~창경궁~낙선재)",
         "difficulty": 2, "est_minutes": 25, "distance_km": 2.5,
+        "tier": "premium",
         "card_ids": [
             "kculture-001",  # 미스터 션샤인 ↔ 손탁호텔 (정동)
             "kculture-004",  # 광해 ↔ 창덕궁
@@ -335,6 +339,7 @@ COURSES: dict[str, dict[str, Any]] = {
         "name_zh": "🚶 庆州(新罗)5线索 (市内)",
         "area_ko": "경상북도 경주 시내",
         "difficulty": 1, "est_minutes": 30, "distance_km": 3.0,
+        "tier": "free",
         "card_ids": [
             "place-006",    # 첨성대
             "place-007",    # 안압지(월지)
@@ -350,6 +355,7 @@ COURSES: dict[str, dict[str, Any]] = {
         "name_zh": "🚶 丹阳八景2线索",
         "area_ko": "충북 단양군",
         "difficulty": 1, "est_minutes": 15, "distance_km": 0.8,
+        "tier": "premium",
         "card_ids": [
             "place-008",    # 도담삼봉
             "place-009",    # 사인암
@@ -362,6 +368,7 @@ COURSES: dict[str, dict[str, Any]] = {
         "name_zh": "🏯 景福宫内7线索",
         "area_ko": "경복궁 정문~건청궁 (도보 300m 반경)",
         "difficulty": 2, "est_minutes": 40, "distance_km": 0.6,
+        "tier": "premium",
         "card_ids": [
             "gbg-001",   # 광화문 (출발)
             "gbg-002",   # 근정전
@@ -379,6 +386,7 @@ COURSES: dict[str, dict[str, Any]] = {
         "name_zh": "🏛 德寿宫内5线索",
         "area_ko": "덕수궁 대한문~함녕전 (도보 250m 반경)",
         "difficulty": 2, "est_minutes": 30, "distance_km": 0.5,
+        "tier": "premium",
         "card_ids": [
             "dsg-001",   # 대한문 (출발)
             "dsg-002",   # 중화전
@@ -397,6 +405,7 @@ COURSES: dict[str, dict[str, Any]] = {
         "name_zh": "🔍 光化門600年秘史 — 8线索",
         "area_ko": "광화문 정문~보신각 (도보 1.2km · 흥미진진 비사 위주)",
         "difficulty": 3, "est_minutes": 50, "distance_km": 1.2,
+        "tier": "premium",
         "card_ids": [
             "ghm-001",   # 광화문 현판 (출발 — 글씨 6번 변천)
             "ghm-008",   # 월대 (100년 만에 돌아온 단)

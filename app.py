@@ -4126,6 +4126,18 @@ def init_state() -> None:
     # 이번 세션에서 완주한 코스 ID 집합 — 다음 추천 시 미완주 우선 (U10)
     if "completed_courses" not in st.session_state:
         st.session_state.completed_courses = set()
+    # ─── 수익화 — 요금제 + 사용량 (M3) ───
+    # 현재 모두 비활성 (FREEMIUM_ENABLED=False) — 카운트만 수집
+    if "user_plan" not in st.session_state:
+        st.session_state.user_plan = "free"
+    if "chat_total_calls" not in st.session_state:
+        st.session_state.chat_total_calls = 0
+    if "llm_total_calls" not in st.session_state:
+        st.session_state.llm_total_calls = 0
+    if "_chat_count_today" not in st.session_state:
+        st.session_state._chat_count_today = 0
+    if "_chat_last_date" not in st.session_state:
+        st.session_state._chat_last_date = ""
     # ─── 시간 추적 ───
     if "q_start_time" not in st.session_state:
         st.session_state.q_start_time = None
@@ -6386,6 +6398,12 @@ def _generate_with_card(card: SourceCard) -> None:
     used_qtypes = st.session_state.setdefault("qtypes_per_card", {})
     avoid = used_qtypes.get(card.id, [])
 
+    # LLM 호출 카운트 (수익화 데이터 수집 — M3, 동작에 영향 X)
+    try:
+        from core.monetization import record_llm_call as _rec_llm
+        _rec_llm(st.session_state, "quiz_gen")
+    except Exception:
+        pass
     with st.spinner(T["quest_thinking"]):
         new_q = generate_question(
             card,
@@ -7814,6 +7832,14 @@ if user_query:
         def _capture_usage(u: dict) -> None:
             usage_box.update(u)
 
+        # 사용량 카운트 (수익화 활성화 전부터 데이터 수집 — M3)
+        try:
+            from core.monetization import record_chat as _rec_chat, \
+                record_llm_call as _rec_llm
+            _rec_chat(st.session_state)
+            _rec_llm(st.session_state, "chat")
+        except Exception:
+            pass
         try:
             for chunk in stream_sagwan_response(
                 query=user_query,
