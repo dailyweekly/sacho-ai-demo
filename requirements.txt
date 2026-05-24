@@ -6,3 +6,4 @@ pandas>=2.0.0
 streamlit-geolocation>=0.0.10
 folium>=0.16.0
 streamlit-folium>=0.20.0
+streamlit-local-storage>=0.0.24

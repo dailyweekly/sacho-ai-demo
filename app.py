@@ -59,6 +59,13 @@ from core.prompts import GREETING_BY_LANG, SUGGESTED_QUESTIONS_BY_LANG, UI_TEXT
 from core.character import (
     LOGO_SVG, LOCK_SVG, char_img, course_thumb, asset_b64,
 )
+from core.persistence import (
+    save_state as _persist_save,
+    load_state as _persist_load,
+    apply_loaded as _persist_apply,
+    clear_state as _persist_clear,
+    has_resumable_course as _has_resumable,
+)
 from core.quest import (
     generate_question, pick_card, QUEST_THEME_KEYWORDS,
     COURSES, course_card_count, pick_course_card, ending_tier,
@@ -2000,6 +2007,61 @@ st.markdown(
         .next-course-rec-name { font-size: 14px; }
     }
 
+    /* ── 이어서 하기 카드 — 미완료 코스 복구 (P4) ── */
+    .resume-card {
+        margin: 14px 0 8px 0;
+        padding: 16px 18px;
+        background:
+          linear-gradient(135deg, #E8F4F0 0%, #C5DDD0 100%);
+        border: 2.5px solid var(--ink);
+        border-radius: 18px;
+        box-shadow: 4px 4px 0 var(--ink);
+        animation: resume-slide-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes resume-slide-in {
+        from { opacity: 0; transform: translateY(-10px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .resume-hook {
+        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 16px;
+        color: #2E6418;
+        margin: 0 0 10px 0;
+        letter-spacing: 0.3px;
+    }
+    .resume-body {
+        display: flex; gap: 14px; align-items: center; min-width: 0;
+    }
+    .resume-thumb {
+        flex: 0 0 110px;
+        border: 2px solid var(--ink);
+        border-radius: 12px;
+        box-shadow: 2px 2px 0 var(--ink);
+        overflow: hidden;
+        background: #FFFCEF;
+    }
+    .resume-thumb img { display: block; width: 100%; height: auto; }
+    .resume-info { flex: 1; min-width: 0; }
+    .resume-progress {
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 14px;
+        color: var(--ink);
+        margin: 0;
+        line-height: 1.45;
+        word-break: keep-all;
+    }
+    .resume-progress b { color: var(--red-deep); font-weight: 700; }
+    @media (max-width: 560px) {
+        .resume-body { flex-direction: column; align-items: stretch; }
+        .resume-thumb { flex: 0 0 auto; max-width: 220px; margin: 0 auto; }
+        .resume-info { text-align: center; }
+    }
+    @media (max-width: 420px) {
+        .resume-card { padding: 14px 14px; }
+        .resume-hook { font-size: 14.5px; }
+        .resume-progress { font-size: 13px; }
+    }
+
     /* ── 왜 사초 AI? 차별 가치 카드 ────────────────────────── */
     .why-card {
         background: #FBF7F2;
@@ -3684,6 +3746,40 @@ def init_state() -> None:
 
 
 init_state()
+
+# ─────────────────────────────────────────────────────────────
+# 브라우저 localStorage 영속화 — 첫 진입(또는 새로고침) 시 1회 복원.
+# session_state 의 "_persistence_loaded" 플래그로 중복 호출 방지.
+# ─────────────────────────────────────────────────────────────
+if not st.session_state.get("_persistence_loaded", False):
+    try:
+        _loaded = _persist_load(dict(st.session_state))
+        if _loaded:
+            from core.rag import load_corpus as _lc
+            _persist_apply(st.session_state, _loaded, corpus_cards=_lc())
+        st.session_state._persistence_loaded = True
+    except Exception as _e:
+        # 영속화 실패해도 앱은 정상 동작
+        import sys as _sys
+        print(f"[init] persistence load skipped: {_e}", file=_sys.stderr)
+        st.session_state._persistence_loaded = True
+
+
+def _persist_save_now() -> None:
+    """주요 이벤트 시 호출 — session_state 스냅샷을 localStorage 에 1회 저장.
+
+    매 rerun 호출은 컴포넌트 비용이 크므로, '의미 있는 변경' 직후에만 호출:
+      - 답변 완료 / 코스 완주
+      - 언어·모드 변경
+      - 컬렉션 변경 (정답으로 사료 추가될 때)
+    """
+    try:
+        _persist_save(dict(st.session_state))
+    except Exception as _e:
+        import sys as _sys
+        print(f"[persist] save skipped: {_e}", file=_sys.stderr)
+
+
 T = UI_TEXT[st.session_state.language]
 api_key_present = bool(os.getenv("ANTHROPIC_API_KEY", "").strip())
 
@@ -4446,6 +4542,7 @@ with bar_cols[2]:
             except Exception:
                 pass
             st.session_state._pending_toast = (_m, _i)
+        _persist_save_now()  # 언어 변경 — 영속화 (다음 방문 시 자동 적용)
         st.rerun()
 
 with bar_cols[3]:
@@ -4465,7 +4562,10 @@ with bar_cols[3]:
         label_visibility="collapsed",
         key="mode_select",
     )
-    st.session_state.mode = _mode_keys[_mode_display.index(picked_label)]
+    _new_mode = _mode_keys[_mode_display.index(picked_label)]
+    if _new_mode != st.session_state.mode:
+        st.session_state.mode = _new_mode
+        _persist_save_now()  # 모드 변경 — 영속화
 
 with bar_cols[4]:
     n_seen = len(st.session_state.collection)
@@ -4526,6 +4626,43 @@ with bar_cols[5]:
                 use_container_width=True,
             )
 
+        # ── P5: 진행 상태 초기화 (위험) — 2단계 확인 ──
+        st.markdown("---")
+        with st.expander(T["reset_state_label"], expanded=False):
+            st.caption(T["reset_state_help"])
+            _reset_confirm = st.checkbox(
+                "✓ 위 사실을 확인했소이다" if st.session_state.language == "ko"
+                else ("✓ Confirmed" if st.session_state.language == "en"
+                      else ("✓ 確認しました" if st.session_state.language == "ja"
+                            else "✓ 已确认")),
+                key="reset_state_confirm",
+            )
+            if _reset_confirm and st.button(
+                T["reset_state_btn"],
+                key="reset_state_action",
+                use_container_width=True,
+            ):
+                # 1) localStorage 비움
+                try:
+                    _persist_clear()
+                except Exception:
+                    pass
+                # 2) session_state 의 영속화 대상 키 모두 기본값으로
+                _wipe_keys = (
+                    "credits", "streak", "current_streak", "best_streak",
+                    "total_attempts", "total_correct",
+                    "collection", "completed_courses",
+                    "course_idx", "course_score", "course_finished",
+                    "q_seen_ids", "messages", "current_q",
+                    "eliminated_options", "qtypes_per_card",
+                    "_resume_dismissed", "_persistence_loaded",
+                )
+                for _wk in _wipe_keys:
+                    st.session_state.pop(_wk, None)
+                st.success(T["reset_state_done"])
+                # 다음 rerun 에 init_state 가 기본값 채워줌
+                st.rerun()
+
 with bar_cols[6]:
     if st.button("🔄", help=T["reset_label"], use_container_width=True):
         st.session_state.messages = []
@@ -4542,11 +4679,18 @@ with bar_cols[6]:
         st.session_state.course_idx = 0
         st.session_state.course_score = 0
         st.session_state.course_finished = False
+        st.session_state.completed_courses = set()
         st.session_state.eliminated_options = []
         st.session_state.qtypes_per_card = {}
         # 랜딩 지도 표시 모드도 기본값 복귀 (크게 보기로 둔 채 리셋하면 어색)
         st.session_state.landing_map_collapsed = False
         st.session_state.landing_map_expanded = False
+        st.session_state._resume_dismissed = False
+        # 영속화 — localStorage 도 함께 비움 (안 그러면 새로고침 시 복귀)
+        try:
+            _persist_clear()
+        except Exception:
+            pass
         st.rerun()
 
 st.markdown('</div>', unsafe_allow_html=True)
@@ -5899,6 +6043,68 @@ def render_quest_page() -> None:
                 unsafe_allow_html=True,
             )
 
+        # ── P4: 이어서 하기 카드 — 미완료 코스 진행 자동 복구 ──
+        # localStorage 로 복원된 진행이 있고, dismiss 안 했으면 노출
+        if (api_key_present
+                and _has_resumable(st.session_state)
+                and not st.session_state.get("_resume_dismissed", False)):
+            _r_cid = st.session_state.course_id
+            _r_name = _course_options().get(_r_cid, _r_cid)
+            _r_total = course_card_count(_r_cid)
+            _r_idx = st.session_state.course_idx
+            _r_score = st.session_state.course_score
+            _r_thumb = course_thumb(_r_cid, width=110)
+            _r_thumb_html = (
+                f'<div class="resume-thumb">{_r_thumb}</div>'
+                if _r_thumb else ''
+            )
+            st.markdown(
+                f'<div class="resume-card">'
+                f'  <p class="resume-hook">{T["resume_title"]}</p>'
+                f'  <div class="resume-body">'
+                f'    {_r_thumb_html}'
+                f'    <div class="resume-info">'
+                f'      <p class="resume-progress">'
+                f'        {T["resume_progress"].format(name=_r_name, idx=_r_idx, total=_r_total, score=_r_score)}'
+                f'      </p>'
+                f'    </div>'
+                f'  </div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+            _rb_l, _rb_m, _rb_r = st.columns([2, 2, 1])
+            with _rb_l:
+                if st.button(T["resume_btn"], key="resume_continue",
+                             use_container_width=True, type="primary"):
+                    # 코스 진행 그대로 — 현재 idx 카드로 새 문제 생성
+                    _resume_card = pick_course_card(_r_cid, _r_idx)
+                    if _resume_card is not None:
+                        _generate_with_card(_resume_card)
+                    st.session_state._resume_dismissed = True
+                    st.rerun()
+            with _rb_m:
+                if st.button(T["resume_new_btn"], key="resume_restart",
+                             use_container_width=True):
+                    # 같은 코스 처음부터
+                    st.session_state.course_idx = 0
+                    st.session_state.course_score = 0
+                    st.session_state.course_finished = False
+                    _reset_question_state()
+                    _first = pick_course_card(_r_cid, 0)
+                    if _first is not None:
+                        _generate_with_card(_first)
+                    st.session_state._resume_dismissed = True
+                    _persist_save_now()
+                    st.rerun()
+            with _rb_r:
+                if st.button(T["resume_dismiss"], key="resume_skip",
+                             use_container_width=True,
+                             help="아래에서 직접 코스/모드 고를 수 있소"):
+                    st.session_state._resume_dismissed = True
+                    st.rerun()
+            st.markdown('<div style="height:14px"></div>',
+                        unsafe_allow_html=True)
+
         # 첫 화면: 지도 (사용자 위치 + 모든 게임 장소 카테고리 아이콘)
         render_landing_map()
         st.markdown('<div style="height:14px"></div>', unsafe_allow_html=True)
@@ -6476,6 +6682,8 @@ def render_quest_page() -> None:
                 # 코스 점수
                 if st.session_state.play_mode == "course" and is_correct:
                     st.session_state.course_score += 1
+                # 영속화 — 답변 직후 진행 상태 + 누적 통계 저장 (P3)
+                _persist_save_now()
                 st.rerun()
         # zone-end 마커: 이후 stButton 은 stamp 스타일 reset (이 함수는 곧 return 하지만
         # 안전을 위해 명시)
@@ -6592,6 +6800,7 @@ def render_quest_page() -> None:
                 st.session_state.course_finished = True
                 st.session_state.completed_courses.add(_cur_cid)  # U10
                 _reset_question_state()
+                _persist_save_now()  # 완주 — 영속화
                 st.rerun()
                 return
             # 다음 코스 사료
@@ -6606,6 +6815,7 @@ def render_quest_page() -> None:
                 _generate_with_card(next_card)
         else:
             _reset_question_state()
+        _persist_save_now()  # 다음 단서 진행도 — 영속화
         st.rerun()
 
 
