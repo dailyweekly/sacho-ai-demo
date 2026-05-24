@@ -60,8 +60,9 @@ PERSIST_KEYS = [
     "llm_total_calls",
     "_chat_count_today",
     "_chat_last_date",
-    # 사용자 환경 설정 (V3)
+    # 사용자 환경 설정 (V3·O3)
     "font_size",
+    "offline_mode",
 ]
 
 # 닉네임 검증 규칙

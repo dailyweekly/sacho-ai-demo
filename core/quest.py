@@ -86,12 +86,28 @@ def generate_question(
     mode: str = "일반",
     qtype: str | None = None,
     avoid_qtypes: list[str] | None = None,
+    offline: bool = False,
 ) -> dict[str, Any]:
     """사료 카드 한 건으로 4지선다 + 해설 + 선지별 코멘트 생성.
 
     qtype: 명시 시 해당 유형으로 출제, None 이면 무작위.
     avoid_qtypes: 같은 카드에 직전에 나왔던 유형을 피해서 다른 각도로 출제.
+    offline: True 시 LLM 호출 안 하고 core.offline 의 단순 생성기 사용
+             (박물관·관광지·지하철 등 네트워크 약한 환경).
     """
+    # O2 — 오프라인 모드 우선 시도 (LLM 호출 X)
+    if offline:
+        from core.offline import generate_offline_question
+        _oq = generate_offline_question(
+            card,
+            language=language,
+            avoid_qtypes=avoid_qtypes,
+            seed=random.randint(0, 99999),
+        )
+        if _oq is not None:
+            return _oq
+        # 오프라인 생성 실패 시 (드물 — era·source 누락) LLM 으로 fallthrough
+
     client = get_client()
     lang_name = _LANG_MAP.get(language, "한국어")
     if qtype not in QUESTION_TYPES:
@@ -198,7 +214,22 @@ def generate_question(
         }
         return data
     except Exception:
-        # Fallback: 사료 메타로만 안전하게
+        # O2 — LLM 호출 실패 시 자동으로 오프라인 생성기로 fallback
+        # (네트워크 오류·rate limit·timeout 등 모두 흡수)
+        try:
+            from core.offline import generate_offline_question
+            _oq = generate_offline_question(
+                card,
+                language=language,
+                avoid_qtypes=avoid_qtypes,
+                seed=random.randint(0, 99999),
+            )
+            if _oq is not None:
+                return _oq
+        except Exception:
+            pass
+
+        # 최종 fallback (오프라인 생성기도 실패) — 안전한 era 문제
         wrong_eras = ["조선 후기", "고려 중기", "신라 말기", "고구려 초기", "대한제국"]
         wrong_eras = [e for e in wrong_eras if e != card.era][:3]
         options = [card.era or "조선"] + wrong_eras

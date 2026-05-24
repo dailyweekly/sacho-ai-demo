@@ -365,6 +365,12 @@ UI_TEXT = {
         # ── 데모 시드 (S2) ──
         "demo_seed_toast":     "✨ 시연용 두루마리로 입장 — 사초·컬렉션·완주 코스 미리 채워짐",
         "demo_seed_nickname":  "심사위원",
+        # ── 오프라인 모드 (O3·O4) ──
+        "offline_mode_label":  "📡 오프라인 모드 (LLM 미사용)",
+        "offline_mode_help":   "박물관·관광지 등 네트워크 약한 곳에서 — 사료 메타로 자동 출제. 자유 채팅은 사용 불가.",
+        "offline_chat_blocked": "📡 오프라인 모드에서는 자유 채팅을 쓸 수 없소이다. 코스 퀴즈만 가능 — 온라인 복귀 후 다시 청해 주오.",
+        "offline_auto_toast":  "🌐 사관실 연결이 불안정하오. 오프라인 모드로 잠시 옮기시겠소? (⚙ → 오프라인 모드)",
+        "offline_badge":       "📡 오프라인",
 
         "placeholder": "예) 광해군은 왜 폐위되었소? · 케데헌 무대는?",
         "evidence_header": "📜 사료 두루마리",
@@ -566,6 +572,11 @@ UI_TEXT = {
         "sources_stats_places":"📍 Places",
         "demo_seed_toast":     "✨ Showcase scroll loaded — Sacho · collection · courses pre-filled",
         "demo_seed_nickname":  "Reviewer",
+        "offline_mode_label":  "📡 Offline mode (no LLM)",
+        "offline_mode_help":   "For museums, outdoor sites — quizzes generated from source metadata only. Free chat disabled.",
+        "offline_chat_blocked": "📡 Free chat is disabled in offline mode. Course quizzes still work — return online for chat.",
+        "offline_auto_toast":  "🌐 Sagwan's room is unstable. Switch to offline mode? (⚙ → Offline)",
+        "offline_badge":       "📡 Offline",
 
         "placeholder": "e.g., Why was King Gwanghae deposed?",
         "evidence_header": "📜 Source Scrolls",
@@ -767,6 +778,11 @@ UI_TEXT = {
         "sources_stats_places":"📍 場所数",
         "demo_seed_toast":     "✨ 演示用巻物で入場 — 史草・コレクション・修了コース事前入力",
         "demo_seed_nickname":  "審査員",
+        "offline_mode_label":  "📡 オフラインモード (LLM 不使用)",
+        "offline_mode_help":   "博物館・観光地など電波弱い場所で — 史料メタから自動出題。自由チャットは不可。",
+        "offline_chat_blocked": "📡 オフラインモードでは自由チャットを使えませぬ。コースクイズのみ可 — オンライン復帰後に。",
+        "offline_auto_toast":  "🌐 史官室との接続が不安定。オフラインモードへ? (⚙ → オフライン)",
+        "offline_badge":       "📡 オフライン",
 
         "placeholder": "例) 光海君はなぜ廃位されたのか?",
         "evidence_header": "📜 史料の巻物",
@@ -968,6 +984,11 @@ UI_TEXT = {
         "sources_stats_places":"📍 地点数",
         "demo_seed_toast":     "✨ 演示卷子已加载 — 史草·收藏·完成路线已预填",
         "demo_seed_nickname":  "评审员",
+        "offline_mode_label":  "📡 离线模式 (不用 LLM)",
+        "offline_mode_help":   "适用于博物馆·景区等信号弱处 — 仅用史料元数据出题。自由聊天不可用。",
+        "offline_chat_blocked": "📡 离线模式下不可自由聊天。课程题目仍可用 — 回到在线后再来。",
+        "offline_auto_toast":  "🌐 史官室连接不稳。是否切换到离线模式? (⚙ → 离线)",
+        "offline_badge":       "📡 离线",
 
         "placeholder": "例) 光海君为何被废?",
         "evidence_header": "📜 史料卷子",

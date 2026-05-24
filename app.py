@@ -4324,6 +4324,9 @@ def init_state() -> None:
     # 글자 크기 (V3) — small / normal / large
     if "font_size" not in st.session_state:
         st.session_state.font_size = "normal"
+    # 오프라인 모드 (O3) — 박물관·관광지 등 네트워크 약한 곳에서 LLM 없이 작동
+    if "offline_mode" not in st.session_state:
+        st.session_state.offline_mode = False
     # ─── 시간 추적 ───
     if "q_start_time" not in st.session_state:
         st.session_state.q_start_time = None
@@ -5349,9 +5352,12 @@ with bar_cols[0]:
         unsafe_allow_html=True,
     )
     # 프로파일 chip — 클릭 시 프로파일 선택 화면으로 (N3)
+    # 오프라인 모드 ON 이면 배지 prefix (O5)
     _cur_nick = st.session_state.get("current_profile", "")
     if _cur_nick:
         _chip_label = T["profile_chip_label"].format(name=_cur_nick)
+        if st.session_state.get("offline_mode", False):
+            _chip_label = f"{T['offline_badge']} · {_chip_label}"
         if st.button(
             _chip_label,
             key="topbar_profile_chip",
@@ -5498,6 +5504,18 @@ with bar_cols[6]:
             T["toggle_show_map"],
             value=st.session_state.show_map,
         )
+        # O3 — 오프라인 모드 토글 (박물관·관광지·지하철 등)
+        _prev_offline = st.session_state.get("offline_mode", False)
+        _new_offline = st.toggle(
+            T["offline_mode_label"],
+            value=_prev_offline,
+            help=T["offline_mode_help"],
+            key="offline_mode_toggle",
+        )
+        if _new_offline != _prev_offline:
+            st.session_state.offline_mode = _new_offline
+            _persist_save_now()
+            st.rerun()
         # V3 — 글자크기 토글 (시니어 가독성 + 시연 시 큰 화면 잘 보이게)
         st.markdown("---")
         _fs_options = {
@@ -6992,6 +7010,8 @@ def _generate_with_card(card: SourceCard) -> None:
     except Exception:
         pass
     # 퀴즈 생성 실패 시 friendly 에러 + 재시도 옵션 (E1)
+    # O2 — 오프라인 모드 ON 이면 LLM 우회 (사료 메타로 자동 생성)
+    _is_offline = st.session_state.get("offline_mode", False)
     try:
         with st.spinner(T["quest_thinking"]):
             new_q = generate_question(
@@ -6999,9 +7019,17 @@ def _generate_with_card(card: SourceCard) -> None:
                 language=st.session_state.language,
                 mode=st.session_state.mode,
                 avoid_qtypes=avoid[-3:],  # 최근 3개 유형 회피
+                offline=_is_offline,
             )
     except Exception as _gen_err:
         st.error(_friendly_error_message(_gen_err, st.session_state.language))
+        # O3 — 첫 실패면 오프라인 모드 권유 toast (이미 권유한 적 있으면 skip)
+        if not st.session_state.get("_offline_suggested", False):
+            try:
+                st.toast(T["offline_auto_toast"], icon="📡")
+            except Exception:
+                pass
+            st.session_state._offline_suggested = True
         # current_q 는 None 유지 → 호출자가 자연스럽게 랜딩으로
         st.session_state.current_q = None
         return
@@ -8398,10 +8426,17 @@ for msg in st.session_state.messages:
 
 
 # ─────────────────────────────────────────────────────────────
-# 사용자 입력
+# 사용자 입력 — O4: 오프라인 모드면 채팅 차단 (LLM 호출 불가)
 # ─────────────────────────────────────────────────────────────
 pending = st.session_state.pop("_pending_query", None)
-user_query = pending or st.chat_input(T["placeholder"])
+if st.session_state.get("offline_mode", False):
+    # 채팅 input 비활성 + 안내 카드
+    st.info(T["offline_chat_blocked"])
+    user_query = pending  # 직전 _pending 만 처리 (모드 전환 직전 큐)
+    if not user_query:
+        st.chat_input(T["placeholder"], disabled=True)
+else:
+    user_query = pending or st.chat_input(T["placeholder"])
 
 if user_query:
     if not api_key_present:
