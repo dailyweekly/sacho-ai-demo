@@ -462,30 +462,65 @@ NEXT_COURSE_CHAIN: dict[str, str] = {
 }
 
 
-def next_course_for(current_id: str, tier: str = "apprentice") -> str | None:
-    """완주 후 다음 추천 코스. 칭호별 살짝 분기.
+def next_course_for(
+    current_id: str,
+    tier: str = "apprentice",
+    completed: set[str] | None = None,
+) -> str | None:
+    """완주 후 다음 추천 코스. 칭호별 분기 + 미완주 코스 우선.
 
-    - master/companion(고득점): 큐레이션 체인 그대로 (다음 도전 자연 유도)
+    - 미완주 코스가 있다면 우선 추천 (반복 권태 방지)
+    - master/companion(고득점): 큐레이션 체인 우선 (도전 유도)
     - apprentice/novice(저득점): 같은/낮은 난이도 우선 — 좌절 완화
+    - 모두 완주 후: 체인 그대로 (재방문 유도)
+
+    Args:
+        current_id: 방금 완주한 코스 ID
+        tier: 칭호 (master/companion/apprentice/novice)
+        completed: 이번 세션에서 완주한 코스 ID 집합 (선택)
     """
     if current_id not in COURSES:
         return None
+    completed = completed or set()
     chain_next = NEXT_COURSE_CHAIN.get(current_id)
     cur_diff = course_meta(current_id)["difficulty"]
 
+    # 미완주 코스 풀 — 칭호별 난이도 필터
     if tier in ("apprentice", "novice"):
-        # 다음이 더 어려우면 — 같은/낮은 난이도 코스로 우회 추천
-        if chain_next and course_meta(chain_next)["difficulty"] > cur_diff:
-            easier = [
-                cid for cid, c in COURSES.items()
-                if cid != current_id
-                and course_meta(cid)["difficulty"] <= cur_diff
-            ]
-            if easier:
-                # 결정성 — 코스 키 알파벳 순으로 첫 항목
-                return sorted(easier)[0]
+        candidates = [
+            cid for cid, _ in COURSES.items()
+            if cid != current_id
+            and cid not in completed
+            and course_meta(cid)["difficulty"] <= cur_diff
+        ]
+    else:  # master/companion
+        candidates = [
+            cid for cid, _ in COURSES.items()
+            if cid != current_id and cid not in completed
+        ]
+
+    # 1순위: 체인 next 가 미완주 + 난이도 조건 부합이면 그대로
+    if chain_next and chain_next in candidates:
         return chain_next
-    # master/companion — 체인 그대로
+
+    # 2순위: 후보 중 체인 가까운 순 — 현재 위치 기준 chain 진행
+    if candidates:
+        # 체인 순서에서의 인덱스 (없으면 끝값) — 정렬 안정성용
+        chain_order = list(NEXT_COURSE_CHAIN.keys())
+        def _chain_idx(cid: str) -> int:
+            try:
+                return chain_order.index(cid)
+            except ValueError:
+                return len(chain_order) + 1
+        # 현재 코스 다음에 오는 후보 우선
+        cur_idx = _chain_idx(current_id)
+        candidates.sort(key=lambda c: (
+            0 if _chain_idx(c) > cur_idx else 1,
+            _chain_idx(c),
+        ))
+        return candidates[0]
+
+    # 3순위: 모두 완주 → 체인 그대로 (반복 학습 유도)
     return chain_next
 
 

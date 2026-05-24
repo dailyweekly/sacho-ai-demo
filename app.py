@@ -3236,6 +3236,31 @@ st.markdown(
         border-radius: 4px;
         transform: rotate(2deg);
     }
+    /* 3회 실패 후 — 데모 신청 안내 카드 (외부 평가자 이탈 방지) */
+    .gate-demo-help {
+        margin: 14px auto 0 auto;
+        max-width: 480px;
+        padding: 12px 16px;
+        background: linear-gradient(135deg, #FFF8E5 0%, #FFE9A6 60%);
+        border: 2px dashed #8C5A28;
+        border-radius: 12px;
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 13.5px;
+        color: #3A2A1F;
+        text-align: center;
+        line-height: 1.55;
+        animation: gate-help-fade-in 0.6s 0.1s both;
+    }
+    .gate-demo-help b { color: #8C2A18; font-weight: 700; }
+    .gate-demo-help small {
+        font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+        font-size: 12.5px;
+        color: #6B5A40;
+    }
+    @keyframes gate-help-fade-in {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
 
     /* ── 두루마리 인용 — 위·아래 막대 + 직인 ── */
     .gate-scroll-wrap {
@@ -3639,6 +3664,9 @@ def init_state() -> None:
         st.session_state.course_score = 0
     if "course_finished" not in st.session_state:
         st.session_state.course_finished = False
+    # 이번 세션에서 완주한 코스 ID 집합 — 다음 추천 시 미완주 우선 (U10)
+    if "completed_courses" not in st.session_state:
+        st.session_state.completed_courses = set()
     # ─── 시간 추적 ───
     if "q_start_time" not in st.session_state:
         st.session_state.q_start_time = None
@@ -4141,6 +4169,27 @@ def render_password_gate(expected: str) -> None:
                 f'</div>',
                 unsafe_allow_html=True,
             )
+            # 3회 이상 실패 시 — 데모 신청 안내 (외부 평가자 이탈 방지)
+            if attempts >= 3:
+                _gate_help = {
+                    "ko": ("🔑 비밀번호를 모르시오?",
+                           "데모 신청은 heescompany@gmail.com 으로 한 줄 보내 주시오."),
+                    "en": ("🔑 Forgot the password?",
+                           "Request a demo at heescompany@gmail.com — one line is enough."),
+                    "ja": ("🔑 パスワードがお分かりでないか?",
+                           "デモのご依頼は heescompany@gmail.com まで一言。"),
+                    "zh": ("🔑 不知道密码?",
+                           "请向 heescompany@gmail.com 留言申请演示。"),
+                }
+                _gl = st.session_state.get("gate_lang", "ko")
+                _h_t, _h_d = _gate_help.get(_gl, _gate_help["ko"])
+                st.markdown(
+                    f'<div class="gate-demo-help">'
+                    f'  <b>{_h_t}</b><br/>'
+                    f'  <small>{_h_d}</small>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
         st.markdown('  </div></div>', unsafe_allow_html=True)
 
     # ── Why + How-to-play (refined: icon 분리 셀, 그라데이션) ──
@@ -4371,8 +4420,32 @@ with bar_cols[2]:
         key="lang_select",
     )
     if lang_options[lang_label] != st.session_state.language:
-        # 언어만 바뀌었을 뿐, 대화·퀘스트 진행은 보존 (어차피 다음 답변부터 새 언어 적용)
+        # 언어만 바뀜 — 대화·퀘스트 진행 자체는 보존. 진행 중 문제·답변은
+        # 이전 언어 그대로 표시되므로, 사용자에게 안내 toast 한 번.
+        _prev = st.session_state.language
         st.session_state.language = lang_options[lang_label]
+        _toast_lang_notice = {
+            "ko": ("📜 다음 문제·답변부터 한국어로 표기되오", "🌐"),
+            "en": ("📜 New language applies from the next question/answer", "🌐"),
+            "ja": ("📜 次の問題・回答から日本語で表示されます", "🌐"),
+            "zh": ("📜 下一道题/回答起以新语言显示", "🌐"),
+        }
+        # 현재 진행 중 카드/대화가 있을 때만 안내 (그렇지 않으면 불필요)
+        _has_progress = (
+            st.session_state.get("current_q") is not None
+            or len(st.session_state.get("messages", [])) > 1
+        )
+        if _has_progress:
+            _m, _i = _toast_lang_notice.get(
+                lang_options[lang_label],
+                _toast_lang_notice["ko"],
+            )
+            # 즉시 + 다음 quest 진입 시 한 번 더 (view 무관 노출 보장)
+            try:
+                st.toast(_m, icon=_i)
+            except Exception:
+                pass
+            st.session_state._pending_toast = (_m, _i)
         st.rerun()
 
 with bar_cols[3]:
@@ -5256,40 +5329,41 @@ def render_collection_page() -> None:
     from collections import Counter as _Counter
     _era_counts = _Counter(_era_label(c) for c in cards)
     era_keys_sorted = [lab for lab, _ in _era_counts.most_common()]
-    # display label → 실제 매칭 label 매핑
-    era_display: dict[str, str] = {f"📂 전체 ({n})": "전체"}
+    # display label → 실제 매칭 label 매핑 (외부 n=총 카드 수와 셰도잉 방지)
+    _all_lbl = T["col_filter_all"]
+    era_display: dict[str, str] = {f"📂 {_all_lbl} ({n})": "전체"}
     for lab in era_keys_sorted:
-        n = _era_counts[lab]
-        era_display[f"{_era_icon(lab)} {lab} ({n})"] = lab
+        _cnt = _era_counts[lab]
+        era_display[f"{_era_icon(lab)} {lab} ({_cnt})"] = lab
 
     f_cols = st.columns([2, 2, 3])
     with f_cols[0]:
         era_display_key = st.selectbox(
-            "📂 분류 필터",
+            T["col_filter_era"],
             list(era_display.keys()),
             index=0,
-            key="col_filter_era",
+            key="col_filter_era_sel",
         )
         era_pick = era_display[era_display_key]
     with f_cols[1]:
         sort_options = {
-            "📅 시대순 (오래된 먼저)": "date_asc",
-            "📅 시대순 (최근 먼저)": "date_desc",
-            "🔤 제목순": "title",
-            "📍 장소순": "place",
+            T["col_sort_date_asc"]:  "date_asc",
+            T["col_sort_date_desc"]: "date_desc",
+            T["col_sort_title"]:     "title",
+            T["col_sort_place"]:     "place",
         }
         sort_pick_label = st.selectbox(
-            "↕ 정렬",
+            T["col_filter_sort"],
             list(sort_options.keys()),
             index=0,
-            key="col_filter_sort",
+            key="col_filter_sort_sel",
         )
         sort_key = sort_options[sort_pick_label]
     with f_cols[2]:
         q_search = st.text_input(
-            "🔍 제목·장소·인물 키워드",
+            T["col_search_label"],
             value="",
-            placeholder="예: 광해군 · 경복궁 · 안중근",
+            placeholder=T["col_search_ph"],
             key="col_filter_q",
             label_visibility="visible",
         )
@@ -5323,15 +5397,20 @@ def render_collection_page() -> None:
     elif sort_key == "place":
         filtered.sort(key=lambda x: x.place)
 
-    st.caption(
-        f"📂 {era_pick} · 정렬 {sort_pick_label} · 결과 "
-        f"<b>{len(filtered)}</b>/{n}건"
+    # era_pick 은 내부 키 ("전체" 또는 한글 분류명) — 표시는 toggle 라벨 그대로
+    _era_disp = T["col_filter_all"] if era_pick == "전체" else era_pick
+    st.markdown(
+        T["col_result_caption"].format(
+            era=_era_disp, sort=sort_pick_label,
+            shown=len(filtered), total=n,
+        ),
+        unsafe_allow_html=True,
     )
 
     if not filtered:
-        st.info("🔎 검색 결과가 없소이다. 필터를 풀거나 다른 키워드로 시도해 보시오.")
-        if st.button("필터 초기화", key="col_clear_filter"):
-            for k in ("col_filter_era", "col_filter_sort", "col_filter_q"):
+        st.info(T["col_no_results"])
+        if st.button(T["col_clear_filter"], key="col_clear_filter_btn"):
+            for k in ("col_filter_era_sel", "col_filter_sort_sel", "col_filter_q"):
                 st.session_state.pop(k, None)
             st.rerun()
     else:
@@ -5444,23 +5523,71 @@ def _generate_with_card(card: SourceCard) -> None:
 
 
 # ─── 캐릭터 모션 + 멘트 ───
-# 정답 응원 (캐릭터 + 멘트)
-CHEERS = [
-    ("celebrate", "오오! 정답이외다! 사관도 놀랐소이다"),
-    ("happy",     "참으로 박학다식하시오! 사관의 동무가 될 만하오"),
-    ("proud",     "그렇소이다! 다음 단서로 가시지요"),
-    ("start",     "정답이외다! 붓을 들고 적어 두겠소"),
-    ("cheer",     "훌륭하외다! 연속 정답이라니, 사관도 부럽소이다"),
-]
-# 오답 조롱 (캐릭터 + 멘트)
-TAUNTS = [
-    ("facedown",      "허허… 그게 정답인 줄 아셨소이까? 졸자가 다 부끄럽소이다"),
-    ("yawning",       "이런… 오늘은 두루마리를 좀 더 펼쳐 보시구려"),
-    ("hmm",           "어이쿠, 옆 마을 무녀 할매도 이건 맞히실 텐데"),
-    ("snack",         "사초가 슬슬 부족해 보이시는데, 한 문제만 더?"),
-    ("confused",      "흠… 사관도 한참 생각해야 알 일이긴 하오만…"),
-    ("facedown",      "어어… 졸자가 본 두루마리에는 분명 답이 있는데 말이외다"),
-]
+# 정답 응원 / 오답 조롱 — 4언어 (포즈는 공통, 텍스트는 lang별 분기)
+CHEERS_BY_LANG = {
+    "ko": [
+        ("celebrate", "오오! 정답이외다! 사관도 놀랐소이다"),
+        ("happy",     "참으로 박학다식하시오! 사관의 동무가 될 만하오"),
+        ("proud",     "그렇소이다! 다음 단서로 가시지요"),
+        ("start",     "정답이외다! 붓을 들고 적어 두겠소"),
+        ("cheer",     "훌륭하외다! 연속 정답이라니, 사관도 부럽소이다"),
+    ],
+    "en": [
+        ("celebrate", "Oh! Correct! Even this Sagwan is surprised!"),
+        ("happy",     "Truly learned! You'd make a fine companion to the Sagwan."),
+        ("proud",     "Indeed! On to the next clue."),
+        ("start",     "Correct! Let me note this down with my brush."),
+        ("cheer",     "Splendid! Such a streak — the Sagwan is impressed."),
+    ],
+    "ja": [
+        ("celebrate", "おお!正解にござる!史官も驚き入った"),
+        ("happy",     "誠に博識でござるな!史官の友となるに足る"),
+        ("proud",     "さよう!次の手がかりへ参りましょう"),
+        ("start",     "正解!筆を取って書き留めますぞ"),
+        ("cheer",     "見事!連続正解とは、史官も羨ましいかぎり"),
+    ],
+    "zh": [
+        ("celebrate", "哦!答对了!连史官也吃了一惊"),
+        ("happy",     "真是博学!可与史官为伴"),
+        ("proud",     "正是!请往下一线索"),
+        ("start",     "答对了!容我执笔记下"),
+        ("cheer",     "妙哉!连连正解,史官也甚是羡慕"),
+    ],
+}
+TAUNTS_BY_LANG = {
+    "ko": [
+        ("facedown",  "허허… 그게 정답인 줄 아셨소이까? 졸자가 다 부끄럽소이다"),
+        ("yawning",   "이런… 오늘은 두루마리를 좀 더 펼쳐 보시구려"),
+        ("hmm",       "어이쿠, 옆 마을 무녀 할매도 이건 맞히실 텐데"),
+        ("snack",     "사초가 슬슬 부족해 보이시는데, 한 문제만 더?"),
+        ("confused",  "흠… 사관도 한참 생각해야 알 일이긴 하오만…"),
+        ("facedown",  "어어… 졸자가 본 두루마리에는 분명 답이 있는데 말이외다"),
+    ],
+    "en": [
+        ("facedown",  "Oh dear… you thought that was the answer? This Sagwan blushes for you."),
+        ("yawning",   "Ah well… let's open a few more scrolls today, shall we?"),
+        ("hmm",       "Goodness, the village shamaness next door would have got this one…"),
+        ("snack",     "Your Sacho's running thin — care for just one more?"),
+        ("confused",  "Hmm… even this Sagwan had to ponder this one a while…"),
+        ("facedown",  "Strange… the scroll I read clearly held the answer."),
+    ],
+    "ja": [
+        ("facedown",  "ふむ… それが正解とお思いか? 卑職、いささか恥ずかしゅうござる"),
+        ("yawning",   "おお… 今日はもう少し巻物を開きませぬか"),
+        ("hmm",       "おやおや、隣村の巫女婆さんでも当てそうなものを"),
+        ("snack",     "史草が乏しくなってまいった。もう一問いかが?"),
+        ("confused",  "ふむ… 史官もしばし考えねばわからぬ問いではござるが…"),
+        ("facedown",  "はて… 卑職の見た巻物にはたしかに答えがあったはず"),
+    ],
+    "zh": [
+        ("facedown",  "嗯… 您以为那是正解吗? 在下都替您害羞了"),
+        ("yawning",   "哎… 今日不妨多翻几卷如何"),
+        ("hmm",       "哎呀,邻村巫女老婆婆都答得出来"),
+        ("snack",     "史草见少了,再来一题?"),
+        ("confused",  "嗯… 史官也得想一会儿才明白这道…"),
+        ("facedown",  "怪了… 在下读过的卷子里分明有答案"),
+    ],
+}
 
 # 문제 유형 → 출제 시 캐릭터 포즈
 QTYPE_POSES = {
@@ -5474,24 +5601,79 @@ QTYPE_POSES = {
 
 
 def _result_character(is_correct: bool) -> tuple[str, str]:
-    """결과에 맞는 캐릭터 포즈 + 멘트 (라운드마다 다르게)."""
-    import random as _r
-    pool = CHEERS if is_correct else TAUNTS
+    """결과에 맞는 캐릭터 포즈 + 멘트 (라운드마다 다르게, 4언어)."""
+    _lang = st.session_state.language
+    src = CHEERS_BY_LANG if is_correct else TAUNTS_BY_LANG
+    pool = src.get(_lang, src["ko"])
     # streak 또는 question count로 시드를 살짝 분산
     idx = (st.session_state.total_attempts +
            (1 if is_correct else 7)) % len(pool)
     return pool[idx]
 
 
-def _time_bonus(elapsed: float) -> tuple[int, str]:
-    """경과 시간 → 사초 보너스/페널티 + 안내 멘트."""
+def _time_bonus(elapsed: float, is_correct: bool = True) -> tuple[int, str]:
+    """경과 시간 → 사초 보너스/페널티 + 안내 멘트.
+
+    is_correct=False 시 보너스/페널티 멘트는 시간만 노출 (수치는 정답일 때만
+    실제 적용되므로 사용자 혼동 방지)."""
+    _lang = st.session_state.get("language", "ko")
+    _sacho = {"ko": "사초", "en": "Sacho", "ja": "史草", "zh": "史草"}[_lang]
+    _sec = {"ko": "초", "en": "s", "ja": "秒", "zh": "秒"}[_lang]
     if elapsed <= 15:
-        return +5, f"⚡ {elapsed:.0f}초만에! +5 사초 시간 보너스"
+        if is_correct:
+            msg = {
+                "ko": f"⚡ {elapsed:.0f}초만에! +5 {_sacho} 시간 보너스",
+                "en": f"⚡ {elapsed:.0f}s! +5 {_sacho} time bonus",
+                "ja": f"⚡ {elapsed:.0f}秒で! +5 {_sacho} タイムボーナス",
+                "zh": f"⚡ {elapsed:.0f}秒! +5 {_sacho} 时间奖励",
+            }[_lang]
+        else:
+            msg = {
+                "ko": f"⚡ {elapsed:.0f}초 — 다음엔 정답까지 (보너스 -)",
+                "en": f"⚡ {elapsed:.0f}s — get it right next time (bonus pending)",
+                "ja": f"⚡ {elapsed:.0f}秒 — 次は正解で (ボーナス保留)",
+                "zh": f"⚡ {elapsed:.0f}秒 — 下次答对就有奖 (奖励待发)",
+            }[_lang]
+        return +5, msg
     if elapsed <= 60:
-        return 0, f"⏱ {elapsed:.0f}초 걸렸소이다"
+        msg = {
+            "ko": f"⏱ {elapsed:.0f}초 걸렸소이다",
+            "en": f"⏱ {elapsed:.0f}{_sec} elapsed",
+            "ja": f"⏱ {elapsed:.0f}秒かかり申した",
+            "zh": f"⏱ 用时 {elapsed:.0f}秒",
+        }[_lang]
+        return 0, msg
     if elapsed <= 120:
-        return -3, f"🐢 {elapsed:.0f}초… -3 사초 시간 페널티"
-    return -5, f"💤 {elapsed:.0f}초… 사관이 잠들 뻔했소이다 (-5 사초)"
+        if is_correct:
+            msg = {
+                "ko": f"🐢 {elapsed:.0f}초… -3 {_sacho} 시간 페널티",
+                "en": f"🐢 {elapsed:.0f}s… -3 {_sacho} time penalty",
+                "ja": f"🐢 {elapsed:.0f}秒… -3 {_sacho} タイムペナルティ",
+                "zh": f"🐢 {elapsed:.0f}秒… -3 {_sacho} 时间罚",
+            }[_lang]
+        else:
+            msg = {
+                "ko": f"🐢 {elapsed:.0f}초 걸렸소이다",
+                "en": f"🐢 {elapsed:.0f}s elapsed",
+                "ja": f"🐢 {elapsed:.0f}秒かかり申した",
+                "zh": f"🐢 用时 {elapsed:.0f}秒",
+            }[_lang]
+        return -3, msg
+    if is_correct:
+        msg = {
+            "ko": f"💤 {elapsed:.0f}초… 사관이 잠들 뻔했소이다 (-5 {_sacho})",
+            "en": f"💤 {elapsed:.0f}s… the Sagwan nearly nodded off (-5 {_sacho})",
+            "ja": f"💤 {elapsed:.0f}秒… 史官が居眠りしかけ申した (-5 {_sacho})",
+            "zh": f"💤 {elapsed:.0f}秒… 史官几乎打盹 (-5 {_sacho})",
+        }[_lang]
+    else:
+        msg = {
+            "ko": f"💤 {elapsed:.0f}초 — 시간이 꽤 흘렀소이다",
+            "en": f"💤 {elapsed:.0f}s — that took a while",
+            "ja": f"💤 {elapsed:.0f}秒 — だいぶ時が流れ申した",
+            "zh": f"💤 {elapsed:.0f}秒 — 时间过得不少",
+        }[_lang]
+    return -5, msg
 
 
 def render_quest_page() -> None:
@@ -5581,7 +5763,10 @@ def render_quest_page() -> None:
             )
 
         # ── 다음 추천 코스 (P1-3) — 완주 후 자연스러운 다음 walk 제안 ──
-        _next_cid = next_course_for(cid, tier)
+        _next_cid = next_course_for(
+            cid, tier,
+            completed=st.session_state.completed_courses,
+        )
         if _next_cid and _next_cid != cid:
             _next_label = _course_options().get(_next_cid, _next_cid)
             _next_area = COURSES.get(_next_cid, {}).get("area_ko", "")
@@ -6049,7 +6234,22 @@ def render_quest_page() -> None:
                     exclude_ids=st.session_state.q_seen_ids[-10:],
                 )
             if card is None:
-                st.error("코스 사료를 찾을 수 없소이다.")
+                # dead-end 방지 — 다음 액션 버튼 명시 (4언어)
+                _err_msgs = {
+                    "ko": "사료를 찾지 못했소이다. 다른 코스를 골라 보시구려.",
+                    "en": "Couldn't find a clue. Please pick a different course.",
+                    "ja": "史料が見つかりませぬ。別のコースをお選びくだされ。",
+                    "zh": "未找到史料。请选择其他路线。",
+                }
+                st.error(_err_msgs.get(st.session_state.language, _err_msgs["ko"]))
+                if st.button(T["pick_other_course"],
+                             key="course_err_pick_other",
+                             use_container_width=True):
+                    st.session_state.course_finished = False
+                    st.session_state.course_idx = 0
+                    st.session_state.course_score = 0
+                    _reset_question_state()
+                    st.rerun()
                 return
             _generate_with_card(card)
             st.rerun()
@@ -6287,26 +6487,24 @@ def render_quest_page() -> None:
     correct = q["correct_idx"]
     is_correct = (user == correct)
     char_pose, taunt_text = _result_character(is_correct)
-    _, time_msg = _time_bonus(st.session_state.last_elapsed)
+    # 정답 여부 반영 — 오답 시 보너스/페널티 수치 표시 안 함 (사용자 혼동 방지)
+    _, time_msg = _time_bonus(st.session_state.last_elapsed, is_correct=is_correct)
 
     result_cls = "correct" if is_correct else "wrong"
     result_label = T["quest_correct"] if is_correct else (
         f"{T['quest_wrong']} <b>{marks[correct]} {q['options'][correct]}</b>"
     )
 
-    # 동적 다음 버튼 라벨 — 결과 패널 상·하 공용으로 미리 계산
+    # 동적 다음 버튼 라벨
     if st.session_state.play_mode == "course":
         _total = course_card_count(st.session_state.course_id)
         _next_idx = st.session_state.course_idx + 1
         if _next_idx > _total:
             _btn_label = f"{T['quest_finish_btn']} ({_total}/{_total})"
-            _btn_quick = T["quest_finish_btn"].split(' — ')[0]
         else:
             _btn_label = f"{T['quest_next_clue_btn']} ({_next_idx}/{_total})"
-            _btn_quick = f"⏭ {T['hint_next_line']} ({_next_idx}/{_total})"
     else:
         _btn_label = T["quest_next_btn"]
-        _btn_quick = f"⏭ {T['hint_next_line']}"
 
     st.markdown(
         f'<div class="quest-result-panel {result_cls}">'
@@ -6320,14 +6518,9 @@ def render_quest_page() -> None:
         unsafe_allow_html=True,
     )
 
-    # ── 결과 패널 바로 아래: "빠른 다음" 작은 버튼 (해설/카드 건너뛰기) ──
-    quick_l, quick_r = st.columns([3, 2])
-    with quick_r:
-        if st.button(_btn_quick, key="quest_next_quick",
-                     use_container_width=True,
-                     help="해설·사료 카드를 건너뛰고 다음 문제로 바로 이동"):
-            st.session_state._advance_next = True
-            st.rerun()
+    # (이전엔 "빠른 다음" 작은 버튼이 결과 패널 직후에 있었으나, 하단의
+    #  풀-너비 next 버튼과 라벨이 유사해 사용자가 망설임 → 단일 경로로 정리.
+    #  서둘러 진행하려는 사용자는 키보드 N 단축키로 즉시 다음 가능.)
 
     # 회고 (정답=녹색, 오답=취소선)
     rows = []
@@ -6394,17 +6587,20 @@ def render_quest_page() -> None:
     if next_clicked or st.session_state.pop("_advance_next", False):
         if st.session_state.play_mode == "course":
             st.session_state.course_idx += 1
-            if st.session_state.course_idx >= course_card_count(st.session_state.course_id):
+            _cur_cid = st.session_state.course_id
+            if st.session_state.course_idx >= course_card_count(_cur_cid):
                 st.session_state.course_finished = True
+                st.session_state.completed_courses.add(_cur_cid)  # U10
                 _reset_question_state()
                 st.rerun()
                 return
             # 다음 코스 사료
             next_card = pick_course_card(
-                st.session_state.course_id, st.session_state.course_idx
+                _cur_cid, st.session_state.course_idx
             )
             if next_card is None:
                 st.session_state.course_finished = True
+                st.session_state.completed_courses.add(_cur_cid)  # U10
                 _reset_question_state()
             else:
                 _generate_with_card(next_card)
@@ -6579,9 +6775,23 @@ if user_query:
                     placeholder.markdown(visible + " ▌")
         except Exception as e:
             placeholder.empty()
+            # U6 — 사용자 질문은 보존 (pop X). 회복 액션 안내.
             st.error(f"{T['api_error']}: {e}")
-            if st.session_state.messages and st.session_state.messages[-1]["role"] == "user":
-                st.session_state.messages.pop()
+            _retry_msgs = {
+                "ko": "다시 보내려면 같은 질문을 다시 입력하시거나, 잠시 후 시도해 주오.",
+                "en": "Send the same question again or try in a moment.",
+                "ja": "同じ問いを再入力するか、しばらくしてからお試しを。",
+                "zh": "请重新输入相同问题或稍后再试。",
+            }
+            st.info(_retry_msgs.get(st.session_state.language, _retry_msgs["ko"]))
+            # 대신 비어있는 assistant placeholder 자리에 "오류로 답변 누락"
+            # 마커를 messages 에 남겨 — 대화 흐름이 끊긴 채로 보이지 않게.
+            st.session_state.messages.append({
+                "role": "assistant",
+                "content": "*(생성 실패 — 다시 시도해 주오)*",
+                "badge": "error",
+                "cards": [],
+            })
             st.stop()
 
         badge, source_ids, body = parse_response(full)
