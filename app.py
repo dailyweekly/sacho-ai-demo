@@ -59,31 +59,74 @@ from core.prompts import GREETING_BY_LANG, SUGGESTED_QUESTIONS_BY_LANG, UI_TEXT
 from core.character import (
     LOGO_SVG, LOCK_SVG, char_img, course_thumb, asset_b64,
 )
-from core.persistence import (
-    save_state as _persist_save,
-    load_state as _persist_load,
-    apply_loaded as _persist_apply,
-    clear_state as _persist_clear,
-    has_resumable_course as _has_resumable,
-    # 멀티 프로파일
-    list_profiles as _list_profiles,
-    get_current_profile as _get_current_profile,
-    set_current_profile as _set_current_profile,
-    delete_profile as _delete_profile,
-    is_valid_nickname as _is_valid_nickname,
-    has_legacy_state as _has_legacy_state,
-    migrate_legacy_to_profile as _migrate_legacy,
-    clear_legacy as _clear_legacy,
-    MAX_PROFILES as _MAX_PROFILES,
-)
-from core.ranking import (
-    enrich_with_raw as _enrich_with_raw,
-    rank_profiles as _rank_profiles,
-    chase_message_data as _chase_data,
-    top_profile as _top_profile,
-    rank_delta_after_finish as _rank_delta,
-    SORT_KEYS as _SORT_KEYS,
-)
+# 영속화 + 랭킹 — 어떤 이유로 import 실패해도 앱은 동작해야 함
+# (streamlit-local-storage 미설치, peer dep 충돌 등 cloud-only 이슈 방어)
+try:
+    from core.persistence import (
+        save_state as _persist_save,
+        load_state as _persist_load,
+        apply_loaded as _persist_apply,
+        clear_state as _persist_clear,
+        has_resumable_course as _has_resumable,
+        # 멀티 프로파일
+        list_profiles as _list_profiles,
+        get_current_profile as _get_current_profile,
+        set_current_profile as _set_current_profile,
+        delete_profile as _delete_profile,
+        is_valid_nickname as _is_valid_nickname,
+        has_legacy_state as _has_legacy_state,
+        migrate_legacy_to_profile as _migrate_legacy,
+        clear_legacy as _clear_legacy,
+        MAX_PROFILES as _MAX_PROFILES,
+    )
+    _PERSIST_OK = True
+except Exception as _persist_err:
+    import sys as _sys_p
+    print(f"[init] persistence module failed — disabled: {_persist_err}",
+          file=_sys_p.stderr)
+    _PERSIST_OK = False
+    # No-op stubs (시그니처만 맞춤) — 앱 정상 동작 보장
+    def _persist_save(*a, **kw): pass
+    def _persist_load(*a, **kw): return None
+    def _persist_apply(*a, **kw): pass
+    def _persist_clear(*a, **kw): pass
+    def _has_resumable(state): return False
+    def _list_profiles(*a, **kw): return []
+    def _get_current_profile(*a, **kw): return None
+    def _set_current_profile(*a, **kw): pass
+    def _delete_profile(*a, **kw): pass
+    def _is_valid_nickname(name):
+        import re as _re
+        return bool(name) and bool(_re.match(r"^[가-힣a-zA-Z0-9_\- ]{1,12}$",
+                                              str(name).strip()))
+    def _has_legacy_state(*a, **kw): return False
+    def _migrate_legacy(*a, **kw): return False
+    def _clear_legacy(*a, **kw): pass
+    _MAX_PROFILES = 8
+
+try:
+    from core.ranking import (
+        enrich_with_raw as _enrich_with_raw,
+        rank_profiles as _rank_profiles,
+        chase_message_data as _chase_data,
+        top_profile as _top_profile,
+        rank_delta_after_finish as _rank_delta,
+        SORT_KEYS as _SORT_KEYS,
+    )
+    _RANKING_OK = True
+except Exception as _rank_err:
+    import sys as _sys_r
+    print(f"[init] ranking module failed — disabled: {_rank_err}",
+          file=_sys_r.stderr)
+    _RANKING_OK = False
+    def _enrich_with_raw(profs, _load=None): return list(profs)
+    def _rank_profiles(profs, sort_by="credits"):
+        return [{**p, "rank": i+1, "_sort_val": p.get("credits", 0)}
+                for i, p in enumerate(profs)]
+    def _chase_data(*a, **kw): return None
+    def _top_profile(profs): return profs[0] if profs else None
+    def _rank_delta(*a, **kw): return None
+    _SORT_KEYS = ("credits", "collection", "completed", "best_streak", "accuracy")
 from core.quest import (
     generate_question, pick_card, QUEST_THEME_KEYWORDS,
     COURSES, course_card_count, pick_course_card, ending_tier,
