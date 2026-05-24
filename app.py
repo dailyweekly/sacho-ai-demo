@@ -182,6 +182,39 @@ st.markdown(
         word-break: keep-all;       /* 한국어 단어 중간 절단 방지 (전역) */
         overflow-wrap: break-word;  /* 영문 긴 단어만 break */
     }
+    /* ── Streamlit 위젯 내부 텍스트 (cascade 안 닿는 곳) ── */
+    [data-testid="stButton"] button,
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li,
+    [data-testid="stChatMessage"] p,
+    [data-testid="stChatMessage"] li,
+    [data-testid="stCaption"],
+    [data-testid="stAlert"] p {
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+    }
+    /* 버튼 label — 너무 긴 한글이면 두 줄까지 허용 + 줄높이 보호 */
+    [data-testid="stButton"] button p,
+    [data-testid="stButton"] button {
+        white-space: normal !important;
+        line-height: 1.35 !important;
+    }
+    /* 모바일 안전망 — 화면 가로 overflow 방지 (가로 스크롤바 차단) */
+    .stApp { overflow-x: hidden; }
+    .main .block-container { max-width: 100%; overflow-x: hidden; }
+    /* iframe·embed (지도 등) 도 부모 폭 넘지 않게 */
+    iframe { max-width: 100%; }
+    /* 좁은 화면 — 메인 컨테이너 padding 축소 (시각적 답답함 완화) */
+    @media (max-width: 420px) {
+        .main .block-container {
+            padding-left: 0.85rem !important;
+            padding-right: 0.85rem !important;
+        }
+        /* Streamlit primary 버튼 폰트 살짝 축소 (모바일에서 줄 깨짐 방지) */
+        [data-testid="stButton"] button {
+            font-size: 13.5px !important;
+        }
+    }
 
     :root {
         --beige:     #FBF7F2;       /* 캐릭터 배경과 동일한 베이스 베이지 */
@@ -447,9 +480,33 @@ st.markdown(
     [data-baseweb="popover"] [role="listbox"] li {
         font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
         font-size: 14px !important;
+        /* 한글 긴 코스명 — 단어 단위로 끊기 + 줄바꿈 허용 (모바일 잘림 방지) */
+        white-space: normal !important;
+        word-break: keep-all !important;
+        overflow-wrap: anywhere !important;
+        line-height: 1.4 !important;
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
     }
     [data-baseweb="popover"] [role="listbox"] li:hover {
         background: rgba(219,184,113,0.20) !important;
+    }
+    /* 선택된 값 표시 영역도 — 너무 길면 ... 대신 줄바꿈 (모바일 가독성) */
+    [data-testid="stSelectbox"] [data-baseweb="select"] [data-baseweb="tag"],
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div > div > div {
+        white-space: normal !important;
+        word-break: keep-all !important;
+        line-height: 1.35 !important;
+    }
+    /* 모바일 — selectbox 자체 폰트 살짝 축소 + 줄높이 충분히 */
+    @media (max-width: 420px) {
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+            font-size: 13px !important;
+            min-height: 44px !important;  /* 두 줄 들어가도 안 답답하게 */
+        }
+        [data-baseweb="popover"] [role="listbox"] li {
+            font-size: 13px !important;
+        }
     }
 
     /* expander — 점선 카드 + 손글씨 헤더 */
@@ -1539,6 +1596,18 @@ st.markdown(
         .course-preview { flex-direction: column; text-align: center; }
         .course-preview-thumb { flex: 0 0 auto; width: 70%; max-width: 220px; }
         .course-progress-mini { flex: 0 0 44px; }
+        .course-badges { justify-content: center; }
+    }
+    /* 좁은 화면 — badge 가로 nowrap 깨고 폰트 살짝 축소 */
+    @media (max-width: 420px) {
+        .course-badge {
+            white-space: normal;
+            font-size: 11px;
+            padding: 3px 8px;
+            line-height: 1.25;
+        }
+        .course-preview-name { font-size: 14px !important; }
+        .course-preview-meta { font-size: 11.5px !important; }
     }
     .course-progress b { color: var(--red-deep); }
     /* 진행 단계 점(dot) 시리즈 — ●●●○○○○ 식 시각화 */
@@ -1807,11 +1876,12 @@ st.markdown(
         max-width: 100%; height: auto;
         filter: drop-shadow(0 4px 6px rgba(58, 42, 31, 0.15));
     }
-    .quest-ending .ending-text { flex: 1; }
+    .quest-ending .ending-text { flex: 1; min-width: 0; }
     .quest-ending .ending-text h3 {
         margin: 0;
         font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
         font-size: 24px; color: var(--ink);
+        word-break: keep-all;
     }
     .quest-ending .ending-score {
         margin: 8px 0 4px 0;
@@ -1836,10 +1906,28 @@ st.markdown(
         font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
         font-size: 12.5px;
         color: var(--ink);
+        max-width: 100%;             /* 코스명 긴 pill 도 부모 폭 안에서 */
+        word-break: keep-all;
+        line-height: 1.3;
     }
     @media (max-width: 720px) {
-        .quest-ending { flex-direction: column; text-align: center; }
+        .quest-ending { flex-direction: column; text-align: center;
+                        padding: 22px 18px; gap: 14px; }
         .quest-ending .ending-meta { justify-content: center; }
+        .quest-ending .ending-text h3 { font-size: 20px; }
+        .quest-ending .ending-tier { font-size: 18px; }
+    }
+    @media (max-width: 420px) {
+        .quest-ending .end-pill { font-size: 11.5px; padding: 3px 10px; }
+        .quest-ending .ending-text h3 { font-size: 18px; }
+        .quest-ending .ending-score { font-size: 14px; }
+    }
+    /* share text st.code 블록 — 모바일에서도 가로 스크롤·줄바꿈 안전 */
+    [data-testid="stCodeBlock"] pre {
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
+        overflow-wrap: anywhere !important;
+        font-size: 12px !important;
     }
 
     /* ── 다음 추천 코스 카드 — 완주 후 engagement loop (P1-3) ── */
@@ -1868,6 +1956,7 @@ st.markdown(
         display: flex;
         gap: 14px;
         align-items: center;
+        min-width: 0;     /* flex children overflow 방지 */
     }
     .next-course-rec-thumb {
         flex: 0 0 110px;
@@ -1889,18 +1978,27 @@ st.markdown(
         color: var(--ink);
         margin: 0 0 4px 0;
         line-height: 1.35;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
     }
     .next-course-rec-area {
         font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
         font-size: 12.5px;
         color: var(--ink-soft);
         margin: 0 0 6px 0;
+        word-break: keep-all;
     }
     @media (max-width: 560px) {
         .next-course-rec-body { flex-direction: column; align-items: stretch; }
         .next-course-rec-thumb { flex: 0 0 auto; max-width: 240px;
                                  margin: 0 auto; }
         .next-course-rec-info { text-align: center; }
+        .next-course-rec-info .course-badges { justify-content: center; }
+    }
+    @media (max-width: 420px) {
+        .next-course-rec { padding: 14px 14px; }
+        .next-course-rec-hook { font-size: 14.5px; }
+        .next-course-rec-name { font-size: 14px; }
     }
 
     /* ── 왜 사초 AI? 차별 가치 카드 ────────────────────────── */
@@ -2565,9 +2663,21 @@ st.markdown(
     @media (max-width: 720px) {
         .collection-header { flex-wrap: wrap; }
         .collection-char-side { display: none; }
-        .collection-empty { flex-direction: column; text-align: center; }
+        .collection-empty { flex-direction: column; text-align: center; padding: 24px 18px; }
         .collection-empty-steps { justify-content: center; }
         .collection-empty::before { display: none; }  /* 모바일은 답답 — 숨김 */
+    }
+    /* 좁은 화면 — empty step pill nowrap 풀기 + h3/p 폰트 살짝 축소 */
+    @media (max-width: 420px) {
+        .collection-empty-text h3 { font-size: 17px; }
+        .collection-empty-text p { font-size: 15.5px; }
+        .collection-empty-step {
+            white-space: normal;
+            font-size: 11px;
+            padding: 4px 9px;
+            line-height: 1.25;
+        }
+        .collection-empty-char { flex: 0 0 110px; }
     }
 
     /* ─── 🔐 비밀번호 게이트 (세련·귀엽게) ─── */

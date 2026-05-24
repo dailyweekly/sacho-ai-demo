@@ -250,7 +250,7 @@ UI_TEXT = {
         "ending_restart_btn":  "🔁 다른 코스 도전",
         "start_first_course":  "첫 코스 바로 시작",
 
-        "placeholder": "예) 광해군은 왜 폐위되었소? · 케데헌 무대는 어디요? — 무엇이든 물어 보시오",
+        "placeholder": "예) 광해군은 왜 폐위되었소? · 케데헌 무대는?",
         "evidence_header": "📜 사료 두루마리",
         "suggested_header": "💭 이런 건 어떠하옵신지…",
         "no_evidence": "허허… 그건 소관 기록엔 없소이다.",
@@ -345,7 +345,7 @@ UI_TEXT = {
         "ending_restart_btn":  "🔁 Try another course",
         "start_first_course":  "Start your first course",
 
-        "placeholder": "e.g., Why was King Gwanghae deposed? · Where was KPop Demon Hunters filmed? — ask anything",
+        "placeholder": "e.g., Why was King Gwanghae deposed?",
         "evidence_header": "📜 Source Scrolls",
         "suggested_header": "💭 Perhaps one of these?",
         "no_evidence": "Hmm… that's not in my scrolls, friend.",
@@ -440,7 +440,7 @@ UI_TEXT = {
         "ending_restart_btn":  "🔁 別のコースに挑戦",
         "start_first_course":  "最初のコースを開始",
 
-        "placeholder": "例) 光海君はなぜ廃位されたのか? · KPOPデーモンハンターズの舞台は? — 何でもどうぞ",
+        "placeholder": "例) 光海君はなぜ廃位されたのか?",
         "evidence_header": "📜 史料の巻物",
         "suggested_header": "💭 こんなのはいかが…",
         "no_evidence": "うーむ…拙者の巻物には載っておりませぬ。",
@@ -535,7 +535,7 @@ UI_TEXT = {
         "ending_restart_btn":  "🔁 试试别的路线",
         "start_first_course":  "立即开始首条路线",
 
-        "placeholder": "例) 光海君为何被废? · KPOP恶魔猎人取景地? — 任何问题都可问",
+        "placeholder": "例) 光海君为何被废?",
         "evidence_header": "📜 史料卷子",
         "suggested_header": "💭 不如问问这些…",
         "no_evidence": "唔…小臣的卷子里查无此事。",
