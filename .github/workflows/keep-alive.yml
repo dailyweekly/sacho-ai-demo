@@ -1,0 +1,116 @@
+name: Keep Streamlit App Alive
+
+# Streamlit Community Cloud 는 7일 무접속 시 앱을 sleep 상태로 전환.
+# 본 워크플로우가 6시간마다 Playwright 로 방문 → 실제 세션 등록 → sleep 페이지가
+# 떴을 경우 "Yes, get this app back up" 버튼까지 자동 클릭해 깨움.
+#
+# 무료 GitHub Actions 분 제한 (월 2000분) 안에서 충분히 운영 가능:
+#   - 1회 실행 ≈ 2~3분
+#   - 6시간마다 = 1일 4회 × 30일 = 120회 ≈ 240~360분/월
+
+on:
+  schedule:
+    # 6시간 간격 — UTC 기준 00:15, 06:15, 12:15, 18:15
+    # (정각 cron은 GitHub Actions 큐 지연 위험 — 15분 옵셋 권장)
+    - cron: '15 */6 * * *'
+  workflow_dispatch:  # 수동 트리거 버튼 (Actions 탭에서 실행 가능)
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Playwright
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright==1.49.0
+          playwright install chromium --with-deps
+
+      - name: Wake up Streamlit app
+        env:
+          APP_URL: https://sacho-ai.streamlit.app
+        run: |
+          python << 'PY'
+          import os
+          import sys
+          import time
+          from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+
+          APP_URL = os.environ['APP_URL']
+          print(f"[wake] visiting {APP_URL}")
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              ctx = browser.new_context(
+                  user_agent=(
+                      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                      "AppleWebKit/537.36 (KHTML, like Gecko) "
+                      "Chrome/130.0 Safari/537.36 sacho-ai-keepalive"
+                  ),
+                  viewport={"width": 1280, "height": 800},
+              )
+              page = ctx.new_page()
+
+              try:
+                  page.goto(APP_URL, timeout=60_000, wait_until="domcontentloaded")
+              except PWTimeout:
+                  print("[wake] initial goto timeout — retrying once")
+                  page.goto(APP_URL, timeout=60_000, wait_until="domcontentloaded")
+
+              # 1) Sleep 페이지가 떴는지 확인 — 떴으면 wake 버튼 클릭
+              wake_selectors = [
+                  'text="Yes, get this app back up!"',
+                  'text="Yes, get this app back up"',
+                  'button:has-text("get this app back up")',
+                  'button:has-text("Wake")',
+              ]
+              woke = False
+              for sel in wake_selectors:
+                  try:
+                      btn = page.locator(sel).first
+                      if btn.is_visible(timeout=2_000):
+                          print(f"[wake] sleep page detected — clicking: {sel}")
+                          btn.click()
+                          woke = True
+                          break
+                  except Exception:
+                      continue
+
+              if woke:
+                  # wake 클릭 후 — Streamlit 부팅까지 최대 90초 대기
+                  print("[wake] waiting for app to boot...")
+                  page.wait_for_load_state("networkidle", timeout=90_000)
+              else:
+                  print("[wake] app already awake (no sleep page)")
+
+              # 2) 실제 콘텐츠가 떴는지 — gate 화면의 "사초" 텍스트 확인
+              try:
+                  page.wait_for_selector(
+                      "text=사초", timeout=45_000, state="visible"
+                  )
+                  print("[wake] OK — content visible")
+              except PWTimeout:
+                  # 콘텐츠 미확인이어도 fail은 아님 (DOM 구조 변화 가능)
+                  print("[wake] content selector timeout (non-fatal)")
+
+              # 3) 세션 등록을 위해 10초 머무름 (WebSocket 연결 시간 확보)
+              time.sleep(10)
+              print("[wake] done — closing")
+              browser.close()
+          PY
+
+      - name: Status
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "✅ Streamlit app pinged successfully"
+          else
+            echo "⚠️ Wake-up failed — check logs above"
+          fi
