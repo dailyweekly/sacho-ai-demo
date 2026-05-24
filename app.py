@@ -76,6 +76,14 @@ from core.persistence import (
     clear_legacy as _clear_legacy,
     MAX_PROFILES as _MAX_PROFILES,
 )
+from core.ranking import (
+    enrich_with_raw as _enrich_with_raw,
+    rank_profiles as _rank_profiles,
+    chase_message_data as _chase_data,
+    top_profile as _top_profile,
+    rank_delta_after_finish as _rank_delta,
+    SORT_KEYS as _SORT_KEYS,
+)
 from core.quest import (
     generate_question, pick_card, QUEST_THEME_KEYWORDS,
     COURSES, course_card_count, pick_course_card, ending_tier,
@@ -2123,6 +2131,132 @@ st.markdown(
         .milestone-desc { font-size: 13px; }
     }
 
+    /* ── 🏆 리더보드 (R2) ──────────────────────────────── */
+    .leaderboard-header {
+        display: flex; gap: 18px; align-items: center;
+        margin: 12px 0 18px 0;
+        padding: 18px 22px;
+        background:
+          linear-gradient(135deg, #FFE9A6 0%, #FFD55A 100%);
+        border: 3px solid var(--ink);
+        border-radius: 22px;
+        box-shadow: 5px 5px 0 var(--ink);
+    }
+    .lb-char {
+        flex: 0 0 110px;
+        animation: float-y 4s ease-in-out infinite;
+    }
+    .lb-char img { max-width: 100%; height: auto; }
+    .lb-head-text { flex: 1; min-width: 0; }
+    .lb-head-text h3 {
+        margin: 0;
+        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 22px;
+        color: var(--red-deep);
+        letter-spacing: 0.4px;
+        word-break: keep-all;
+    }
+    .lb-head-text p {
+        margin: 6px 0 0 0;
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 13px;
+        color: var(--ink);
+    }
+    .leaderboard-list {
+        margin: 12px 0 14px 0;
+        display: flex; flex-direction: column; gap: 6px;
+    }
+    .lb-row {
+        display: grid;
+        grid-template-columns: 48px 1fr auto auto;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 14px;
+        background: #FFFCEF;
+        border: 2px solid var(--ink);
+        border-radius: 14px;
+        box-shadow: 2px 2px 0 var(--ink);
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        color: var(--ink);
+        transition: transform 0.1s;
+    }
+    .lb-row:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+    .lb-row-me {
+        background: linear-gradient(135deg, #FFF8E5 0%, #FFE9A6 100%);
+        border-color: var(--red-deep);
+        box-shadow: 3px 3px 0 var(--red-deep);
+    }
+    .lb-rank {
+        font-size: 22px;
+        text-align: center;
+        line-height: 1;
+        font-weight: 700;
+        color: var(--ink-soft);
+        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+    }
+    .lb-rank-top { font-size: 26px; color: var(--red-deep); }
+    .lb-name {
+        font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink);
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+    }
+    .lb-you {
+        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-size: 13px;
+        color: var(--red-deep);
+        margin-left: 4px;
+        font-weight: 500;
+    }
+    .lb-value {
+        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 22px;
+        color: var(--red-deep);
+        line-height: 1;
+        white-space: nowrap;
+    }
+    .lb-extra {
+        font-size: 11.5px;
+        color: var(--ink-soft);
+        white-space: nowrap;
+    }
+    .lb-chase-msg {
+        margin: 16px 0 8px 0;
+        padding: 14px 18px;
+        background: #FFF7DA;
+        border: 2.5px dashed var(--red-deep);
+        border-radius: 14px;
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 14.5px;
+        color: var(--ink);
+        text-align: center;
+        line-height: 1.5;
+        animation: chase-glow 2s ease-in-out infinite alternate;
+    }
+    .lb-chase-msg b { color: var(--red-deep); font-weight: 700; }
+    .lb-chase-first {
+        background: linear-gradient(135deg, #FFE9A6 0%, #FFD55A 100%);
+        border-color: var(--ink);
+    }
+    @keyframes chase-glow {
+        from { box-shadow: 0 0 0 rgba(168,85,74,0); }
+        to   { box-shadow: 0 0 16px rgba(168,85,74,0.18); }
+    }
+    @media (max-width: 560px) {
+        .leaderboard-header { flex-direction: column; text-align: center; padding: 16px; }
+        .lb-row { grid-template-columns: 40px 1fr auto; gap: 8px; padding: 10px 12px; }
+        .lb-extra { display: none; }  /* 모바일은 보조 지표 숨김 */
+        .lb-value { font-size: 18px; }
+        .lb-rank { font-size: 18px; }
+        .lb-rank-top { font-size: 22px; }
+    }
+    @media (max-width: 420px) {
+        .lb-name { font-size: 13.5px; }
+        .lb-chase-msg { font-size: 13px; padding: 12px 14px; }
+    }
+
     /* ── 닉네임 입장 화면 (N2) ─────────────────────────── */
     .profile-picker {
         max-width: 560px;
@@ -2158,6 +2292,25 @@ st.markdown(
         font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
         font-size: 14.5px;
         color: var(--ink);
+    }
+    /* R3 — 1위 chip (닉네임 화면 상단) */
+    .profile-leader-chip {
+        max-width: 560px;
+        margin: 14px auto 4px auto;
+        padding: 10px 18px;
+        background: linear-gradient(135deg, #FFE9A6 0%, #FFD55A 100%);
+        border: 2px solid var(--ink);
+        border-radius: 999px;
+        box-shadow: 2px 2px 0 var(--ink);
+        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-size: 13.5px;
+        color: var(--ink);
+        text-align: center;
+        line-height: 1.4;
+    }
+    .profile-leader-chip b { color: var(--red-deep); font-weight: 700; }
+    @media (max-width: 420px) {
+        .profile-leader-chip { font-size: 12.5px; padding: 8px 12px; }
     }
     .profile-existing-h {
         max-width: 560px;
@@ -4688,6 +4841,18 @@ def render_profile_picker() -> None:
     # 기존 프로파일 리스트
     _existing = _list_profiles()
 
+    # R3 — 1위 chip (프로파일 2개 이상일 때만 노출, 경쟁 자극)
+    if len(_existing) >= 2:
+        _ranked = _rank_profiles(_existing, "credits")
+        _leader = _top_profile(_ranked)
+        if _leader and int(_leader.get("credits", 0)) > 0:
+            st.markdown(
+                f'<div class="profile-leader-chip">'
+                f'{_["rank_top_chip"].format(name=_leader["nickname"], credits=int(_leader["credits"]))}'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
     # 마이그레이션 안내 — 구 단일 키 데이터 있고, 프로파일 0개일 때
     _show_migrate = (not _existing) and _has_legacy_state()
 
@@ -4798,7 +4963,7 @@ if not st.session_state.get("current_profile"):
 # ─────────────────────────────────────────────────────────────
 st.markdown('<div class="topbar-tools">', unsafe_allow_html=True)
 
-bar_cols = st.columns([2.0, 1.2, 1.0, 1.0, 1.0, 0.7, 0.7])
+bar_cols = st.columns([2.0, 1.2, 1.0, 1.0, 1.0, 0.85, 0.7, 0.7])
 
 with bar_cols[0]:
     # 빼꼼 캐릭터 — 로고 우상단에서 살짝 보임 (장난스러움 + 귀여움)
@@ -4939,6 +5104,15 @@ with bar_cols[4]:
         st.rerun()
 
 with bar_cols[5]:
+    # 🏆 랭킹 — 같은 브라우저 프로파일 비교
+    _is_lb = st.session_state.view == "leaderboard"
+    if st.button(T["rank_btn"], key="btn_leaderboard",
+                 use_container_width=True,
+                 help=T["rank_title"]):
+        st.session_state.view = "quest" if _is_lb else "leaderboard"
+        st.rerun()
+
+with bar_cols[6]:
     with st.popover("⚙", use_container_width=True):
         st.markdown("**시연 옵션**")
         st.session_state.show_rag_debug = st.toggle(
@@ -5027,7 +5201,7 @@ with bar_cols[5]:
                 # 다음 rerun 에 init_state 가 기본값 채워줌
                 st.rerun()
 
-with bar_cols[6]:
+with bar_cols[7]:
     if st.button("🔄", help=T["reset_label"], use_container_width=True):
         st.session_state.messages = []
         st.session_state.collection = {}
@@ -5736,6 +5910,151 @@ def render_course_map(course_id: str, current_idx: int,
     st.map(pd.DataFrame(rows), size="size", color="color")
 
 
+def _ranked_profiles_with_raw(sort_by: str = "credits") -> list[dict]:
+    """랭킹용 — 모든 프로파일을 raw 데이터까지 enrich 해서 순위 부여.
+
+    매번 localStorage 접근이 있어 성능 비용 있음 — 호출 시점 신중하게.
+    """
+    profs = _list_profiles()
+    if not profs:
+        return []
+    enriched = _enrich_with_raw(profs, _persist_load)
+    return _rank_profiles(enriched, sort_by)
+
+
+def render_leaderboard_page() -> None:
+    """🏆 두루마리 랭킹 페이지 — 같은 브라우저 프로파일 비교."""
+    cur_nick = st.session_state.get("current_profile", "")
+    sort_by = st.session_state.get("_rank_sort_by", "credits")
+    if sort_by not in _SORT_KEYS:
+        sort_by = "credits"
+
+    # 헤더
+    st.markdown(
+        f'<div class="leaderboard-header">'
+        f'  <div class="lb-char">{char_img("celebrate", width=110)}</div>'
+        f'  <div class="lb-head-text">'
+        f'    <h3>{T["rank_title"]}</h3>'
+        f'    <p>{T["rank_subtitle"]}</p>'
+        f'  </div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    # 정렬 selectbox
+    _sort_labels = {
+        "credits":     T["rank_sort_credits"],
+        "collection":  T["rank_sort_collection"],
+        "completed":   T["rank_sort_completed"],
+        "best_streak": T["rank_sort_streak"],
+        "accuracy":    T["rank_sort_accuracy"],
+    }
+    _sort_options = list(_sort_labels.values())
+    _cur_idx = list(_sort_labels.keys()).index(sort_by)
+    picked = st.selectbox(
+        T["rank_sort_label"],
+        _sort_options,
+        index=_cur_idx,
+        key="lb_sort_select",
+    )
+    new_sort = list(_sort_labels.keys())[_sort_options.index(picked)]
+    if new_sort != sort_by:
+        st.session_state._rank_sort_by = new_sort
+        st.rerun()
+
+    # 데이터 로드 + 순위
+    ranked = _ranked_profiles_with_raw(sort_by)
+    if not ranked:
+        st.markdown(
+            f'<div class="empty-result-card">'
+            f'  <div class="empty-result-char">{char_img("no_results", width=140)}</div>'
+            f'  <div class="empty-result-text"><p>{T["rank_empty"]}</p></div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    # 본인 단일 (혼자)인 경우 짧은 안내
+    if len(ranked) == 1:
+        st.info(T["rank_solo"])
+
+    # 표시 값 + 보조 지표 매핑
+    def _value_for(p: dict) -> str:
+        v = p.get("_sort_val", 0)
+        if sort_by == "accuracy":
+            return "—" if v < 0 else f"{v}%"
+        return str(v)
+
+    def _extra_for(p: dict) -> str:
+        """주 지표 외 보조 — 한눈에 다양한 면 보이게."""
+        bits = []
+        if sort_by != "credits":
+            bits.append(f"📜 {int(p.get('credits', 0) or 0)}")
+        if sort_by != "collection":
+            bits.append(f"📚 {int(p.get('collection_n', 0) or 0)}")
+        if sort_by != "completed":
+            bits.append(f"🗺 {int(p.get('completed_n', 0) or 0)}")
+        if sort_by != "best_streak":
+            bits.append(f"🔥 {int(p.get('best_streak', 0) or 0)}")
+        return " · ".join(bits[:3])
+
+    medal = {1: "🥇", 2: "🥈", 3: "🥉"}
+
+    rows_html = []
+    for p in ranked:
+        is_me = (p["nickname"] == cur_nick)
+        m = medal.get(p["rank"], f"#{p['rank']}")
+        row_cls = "lb-row" + (" lb-row-me" if is_me else "")
+        rank_cls = "lb-rank lb-rank-top" if p["rank"] <= 3 else "lb-rank"
+        you_tag = (
+            f' <span class="lb-you">({T["rank_you_marker"]})</span>'
+            if is_me else ''
+        )
+        rows_html.append(
+            f'<div class="{row_cls}">'
+            f'  <div class="{rank_cls}">{m}</div>'
+            f'  <div class="lb-name">{p["nickname"]}{you_tag}</div>'
+            f'  <div class="lb-value">{_value_for(p)}</div>'
+            f'  <div class="lb-extra">{_extra_for(p)}</div>'
+            f'</div>'
+        )
+    st.markdown(
+        '<div class="leaderboard-list">' + ''.join(rows_html) + '</div>',
+        unsafe_allow_html=True,
+    )
+
+    if sort_by == "accuracy":
+        st.caption(T["rank_accuracy_note"])
+
+    # 챌린지 메시지
+    if cur_nick:
+        chase = _chase_data(ranked, cur_nick, sort_by)
+        if chase:
+            _unit = {
+                "credits":     " 사초" if st.session_state.language == "ko" else (
+                    " Sacho" if st.session_state.language == "en" else
+                    (" 史草" if st.session_state.language == "ja" else " 史草")),
+                "collection":  "",
+                "completed":   "",
+                "best_streak": "",
+                "accuracy":    "%",
+            }.get(sort_by, "")
+            st.markdown(
+                f'<div class="lb-chase-msg">'
+                f'{T["rank_chase_msg"].format(leader=chase["leader"]["nickname"], gap=chase["gap"], unit=_unit)}'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+        else:
+            # 본인 1등 (또는 혼자) → 격려 멘트
+            me = next((p for p in ranked if p["nickname"] == cur_nick), None)
+            if me and me["rank"] == 1 and len(ranked) > 1:
+                st.markdown(
+                    f'<div class="lb-chase-msg lb-chase-first">{T["rank_im_first"]}</div>',
+                    unsafe_allow_html=True,
+                )
+
+
 def render_collection_page() -> None:
     """사관과 함께 본 사료 보관함."""
     cards = list(st.session_state.collection.values())
@@ -6282,6 +6601,33 @@ def render_quest_page() -> None:
                 mime="text/plain",
                 use_container_width=True,
             )
+
+        # ── R4: 완주 시 현재 랭킹 표시 (프로파일 2개 이상일 때만) ──
+        _cur_nick = st.session_state.get("current_profile", "")
+        if _cur_nick:
+            _all_profs = _list_profiles()
+            if len(_all_profs) >= 2:
+                _ranked = _rank_profiles(_all_profs, "credits")
+                _me_in_rank = next(
+                    (p for p in _ranked if p["nickname"] == _cur_nick), None
+                )
+                if _me_in_rank:
+                    _my_rank = _me_in_rank["rank"]
+                    _total_profs = len(_ranked)
+                    if _my_rank == 1:
+                        _rank_msg = T["rank_ending_first"]
+                    else:
+                        _rank_msg = T["rank_ending_kept"].format(after=_my_rank)
+                    st.markdown(
+                        f'<div class="lb-chase-msg'
+                        f'{" lb-chase-first" if _my_rank == 1 else ""}">'
+                        f'{_rank_msg}'
+                        f'  <div style="margin-top:6px;font-size:12px;color:var(--ink-soft);">'
+                        f'    {_total_profs}두루마리 중 · 🏆 → 리더보드'
+                        f'  </div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
 
         # ── 다음 추천 코스 (P1-3) — 완주 후 자연스러운 다음 walk 제안 ──
         _next_cid = next_course_for(
@@ -7292,6 +7638,10 @@ def render_meta(usage: dict | None, rag_cards: list[SourceCard]) -> None:
 # ─────────────────────────────────────────────────────────────
 if st.session_state.view == "collection":
     render_collection_page()
+    st.stop()
+
+if st.session_state.view == "leaderboard":
+    render_leaderboard_page()
     st.stop()
 
 if st.session_state.view == "quest":
