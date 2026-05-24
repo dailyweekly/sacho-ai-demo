@@ -332,8 +332,23 @@ _MOOD_CLOUD = """
 </svg>
 """
 
+# "확인 불가" 배지용 SVG — 물음표 두루마리 (V6)
+_MOOD_QUESTION = """
+<svg viewBox="0 0 22 22" width="14" height="14"
+     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <!-- 두루마리 -->
+  <rect x="4" y="5" width="14" height="13" rx="2"
+        fill="#FBF7F2" stroke="#4A3A28" stroke-width="1.5"/>
+  <!-- 물음표 -->
+  <text x="11" y="15" text-anchor="middle"
+        font-family="serif" font-size="11" font-weight="bold"
+        fill="#4A3A28">?</text>
+</svg>
+"""
+
 MOOD_ICON = {
     "사료 확인됨": _MOOD_SPARKLE,
     "AI 각색":   _MOOD_BRUSH,
     "추정":      _MOOD_CLOUD,
+    "확인 불가": _MOOD_QUESTION,
 }

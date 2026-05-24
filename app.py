@@ -272,6 +272,62 @@ st.markdown(
     .main .block-container { max-width: 100%; overflow-x: hidden; }
     /* iframe·embed (지도 등) 도 부모 폭 넘지 않게 */
     iframe { max-width: 100%; }
+
+    /* V4 — 모바일 톱바 8열 정리
+     * Streamlit columns 는 768px 미만에서 자동 stack 하지만 8개 stack 은
+     * 톱바 높이가 화면의 40% 차지 → 시각적 답답. 모바일에선:
+     * - 로고 (col 0) 풀-너비 단독 1줄
+     * - view/lang/mode (col 1,2,3) 3분할 1줄
+     * - collection/rank/⚙/🔄 (col 4,5,6,7) 4분할 1줄
+     * 총 3줄 — 한 화면 한눈에 다 보임 */
+    @media (max-width: 640px) {
+        .topbar-tools [data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap !important;
+            gap: 4px !important;
+        }
+        /* 로고 칸 100% */
+        .topbar-tools [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(1) {
+            flex: 0 0 100% !important;
+            width: 100% !important;
+            min-width: 100% !important;
+            margin-bottom: 4px;
+        }
+        /* view/lang/mode 33% 씩 */
+        .topbar-tools [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2),
+        .topbar-tools [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(3),
+        .topbar-tools [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(4) {
+            flex: 0 0 calc(33.33% - 4px) !important;
+            width: calc(33.33% - 4px) !important;
+            min-width: 0 !important;
+        }
+        /* collection/rank/⚙/🔄 25% 씩 */
+        .topbar-tools [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(5),
+        .topbar-tools [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(6),
+        .topbar-tools [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(7),
+        .topbar-tools [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(8) {
+            flex: 0 0 calc(25% - 4px) !important;
+            width: calc(25% - 4px) !important;
+            min-width: 0 !important;
+        }
+        /* 톱바 내 버튼 폰트·padding 축소 */
+        .topbar-tools [data-testid="stButton"] button {
+            font-size: 11.5px !important;
+            padding: 4px 6px !important;
+            min-height: 36px !important;
+        }
+        .topbar-tools [data-baseweb="select"] > div {
+            min-height: 36px !important;
+            font-size: 11.5px !important;
+            padding: 0 6px !important;
+        }
+    }
+    /* 매우 좁은 화면 (≤360px) — 추가 폰트 축소 */
+    @media (max-width: 360px) {
+        .topbar-tools [data-testid="stButton"] button,
+        .topbar-tools [data-baseweb="select"] > div {
+            font-size: 10.5px !important;
+        }
+    }
     /* 좁은 화면 — 메인 컨테이너 padding 축소 (시각적 답답함 완화) */
     @media (max-width: 420px) {
         .main .block-container {
@@ -4157,6 +4213,9 @@ def init_state() -> None:
         st.session_state._chat_count_today = 0
     if "_chat_last_date" not in st.session_state:
         st.session_state._chat_last_date = ""
+    # 글자 크기 (V3) — small / normal / large
+    if "font_size" not in st.session_state:
+        st.session_state.font_size = "normal"
     # ─── 시간 추적 ───
     if "q_start_time" not in st.session_state:
         st.session_state.q_start_time = None
@@ -4205,6 +4264,34 @@ def _persist_save_now() -> None:
 
 
 T = UI_TEXT[st.session_state.language]
+
+# V3 — 글자 크기 동적 CSS (small 14 / normal 16 / large 19)
+# ⚙ popover 에서 변경, localStorage 영속화. 본문(markdown/chat) 폰트만 조정.
+# 캐릭터·이미지·헤더(이미 큰 폰트) 는 그대로 두어 레이아웃 흐트러짐 최소화.
+_fs_base = {"small": "14px", "normal": "16px", "large": "19px"}.get(
+    st.session_state.get("font_size", "normal"), "16px"
+)
+if _fs_base != "16px":
+    st.markdown(
+        f"""<style>
+        /* 본문 텍스트 위젯 — Streamlit 기본 16px 를 사용자 선택 값으로 */
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stMarkdownContainer"] li,
+        [data-testid="stChatMessage"] p,
+        [data-testid="stChatMessage"] li,
+        [data-testid="stCaption"],
+        [data-testid="stAlert"] p {{
+            font-size: {_fs_base} !important;
+            line-height: 1.6 !important;
+        }}
+        /* 버튼·셀렉트 라벨 — 본문보다 살짝 작게 (90% 비율 유지) */
+        [data-testid="stButton"] button p,
+        [data-testid="stButton"] button {{
+            font-size: calc({_fs_base} * 0.95) !important;
+        }}
+        </style>""",
+        unsafe_allow_html=True,
+    )
 api_key_present = bool(os.getenv("ANTHROPIC_API_KEY", "").strip())
 
 
@@ -4875,6 +4962,32 @@ def render_password_gate(expected: str) -> None:
             st.rerun()
 
 
+# V1 — 평가자 URL 토큰 자동 우회 (?reviewer=<token>)
+# 심사위원·문체부 평가자가 30초 시연용으로 사용. 토큰은 Streamlit Secrets 의
+# REVIEWER_TOKEN 또는 환경변수에 설정. 미설정 시 비활성 (안전).
+def _expected_reviewer_token() -> str:
+    try:
+        v = st.secrets.get("REVIEWER_TOKEN", None)
+        if v:
+            return str(v).strip()
+    except Exception:
+        pass
+    return os.getenv("REVIEWER_TOKEN", "").strip()
+
+
+_rev_token = st.query_params.get("reviewer", "")
+_expected_rev = _expected_reviewer_token()
+if (_expected_rev and _rev_token and _rev_token == _expected_rev
+        and not st.session_state.get("auth_ok")):
+    st.session_state.auth_ok = True
+    st.session_state.auth_attempts = 0
+    st.session_state._reviewer_mode = True  # 추후 UI 표시용
+    # 토큰을 URL 에서 제거 (보안 — 공유/스크린샷 노출 방지)
+    try:
+        st.query_params.clear()
+    except Exception:
+        pass
+
 _pw = _expected_password()
 if _pw and not st.session_state.get("auth_ok"):
     render_password_gate(_pw)
@@ -5055,7 +5168,7 @@ with bar_cols[0]:
         f'<div class="logo-svg">{LOGO_SVG}</div>'
         f'<div class="topbar-text-wrap">'
         f'  <div class="brand">사초(史草) AI</div>'
-        f'  <div class="brand-sub">— 졸린 사관과 함께 —</div>'
+        f'  <div class="brand-sub">{T["brand_sub"]}</div>'
         f'</div>'
         f'<div class="topbar-peek">{char_img("peeking", width=42)}</div>'
         f'</div>'
@@ -5195,15 +5308,37 @@ with bar_cols[5]:
 
 with bar_cols[6]:
     with st.popover("⚙", use_container_width=True):
-        st.markdown("**시연 옵션**")
+        st.markdown(f"**{T['settings_section']}**")
         st.session_state.show_rag_debug = st.toggle(
-            "사관의 검색 메모 보기",
+            T["toggle_rag_debug"],
             value=st.session_state.show_rag_debug,
         )
         st.session_state.show_map = st.toggle(
-            "사료 위치 지도 보기",
+            T["toggle_show_map"],
             value=st.session_state.show_map,
         )
+        # V3 — 글자크기 토글 (시니어 가독성 + 시연 시 큰 화면 잘 보이게)
+        st.markdown("---")
+        _fs_options = {
+            T["font_size_small"]:  "small",
+            T["font_size_normal"]: "normal",
+            T["font_size_large"]:  "large",
+        }
+        _fs_keys = list(_fs_options.values())
+        _cur_fs = st.session_state.get("font_size", "normal")
+        if _cur_fs not in _fs_keys:
+            _cur_fs = "normal"
+        _picked_fs = st.radio(
+            T["font_size_label"],
+            list(_fs_options.keys()),
+            index=_fs_keys.index(_cur_fs),
+            key="font_size_picker",
+            horizontal=True,
+        )
+        _new_fs = _fs_options[_picked_fs]
+        if _new_fs != _cur_fs:
+            st.session_state.font_size = _new_fs
+            st.rerun()
         st.markdown("---")
         # ── 데이터·차별성 패널 (로그인 후에도 검토 가능) ──
         try:
@@ -6403,10 +6538,28 @@ def _theme_options() -> dict[str, str]:
 
 
 def _course_options() -> dict[str, str]:
-    """코스 키 -> 표시 라벨."""
+    """코스 키 -> 표시 라벨.
+    V5 — 가족 모드일 때 쉬운(★1) 코스를 상단으로 정렬 + "👨‍👩‍👧" 뱃지.
+    일반 모드는 COURSES dict 순서 그대로.
+    """
     lang = st.session_state.language
     name_key = f"name_{lang}"
-    return {cid: c.get(name_key, c["name_ko"]) for cid, c in COURSES.items()}
+    is_family = st.session_state.get("mode", "일반") == "가족 (만 8세+)"
+
+    items = []
+    for cid, c in COURSES.items():
+        label = c.get(name_key, c["name_ko"])
+        diff = int(c.get("difficulty", 2) or 2)
+        if is_family and diff == 1:
+            # 쉬운 코스에 가족 추천 뱃지 prefix
+            label = f"👨‍👩‍👧 {label}"
+        items.append((cid, label, diff))
+
+    if is_family:
+        # 난이도 오름차순 — ★1 위, ★3 아래
+        items.sort(key=lambda x: x[2])
+
+    return {cid: label for cid, label, _ in items}
 
 
 def _reset_question_state() -> None:

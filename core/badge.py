@@ -27,19 +27,21 @@ BADGE_BLOCK_PARTIAL_RE = re.compile(r"```badge[\s\S]*$", re.DOTALL)
 BADGE_INLINE_PARTIAL_RE = re.compile(r"^\s*\{[^}]*$")
 
 
-VALID_BADGES = {"사료 확인됨", "AI 각색", "추정"}
+VALID_BADGES = {"사료 확인됨", "AI 각색", "추정", "확인 불가"}
 
 # 게임 UI 톤에 맞춘 부드러운 파스텔 — 검은 잉크 테두리와 함께 스티커처럼
 BADGE_COLOR = {
     "사료 확인됨": "#B7DDA6",   # soft sage green
     "AI 각색":   "#C7D9F0",    # soft sky blue
     "추정":      "#FFD9A0",    # soft apricot
+    "확인 불가": "#E8E2D8",    # soft taupe (V6 — 학자 신뢰성)
 }
 
 BADGE_FG = {
     "사료 확인됨": "#1F4D1C",
     "AI 각색":   "#1F3A5F",
     "추정":      "#7A3E0A",
+    "확인 불가": "#4A3A28",
 }
 
 # 이모지 fallback (SVG가 안 보일 때)
@@ -47,15 +49,43 @@ BADGE_ICON = {
     "사료 확인됨": "✨",
     "AI 각색":   "🖌",
     "추정":      "🌫",
+    "확인 불가": "❓",
 }
 
 # 다국어 라벨 (배지 표기는 한국어 고정이되 툴팁에서 부가 설명 가능)
 BADGE_LABEL_BY_LANG = {
-    "ko": {"사료 확인됨": "사료 확인됨", "AI 각색": "AI 각색", "추정": "추정"},
-    "en": {"사료 확인됨": "Verified by Sillok", "AI 각색": "AI Narration", "추정": "Inferred"},
-    "ja": {"사료 확인됨": "史料で確認", "AI 각색": "AIによる脚色", "추정": "推定"},
-    "zh": {"사료 확인됨": "史料确认", "AI 각색": "AI演绎", "추정": "推断"},
+    "ko": {"사료 확인됨": "사료 확인됨", "AI 각색": "AI 각색",
+           "추정": "추정", "확인 불가": "확인 불가"},
+    "en": {"사료 확인됨": "Verified by Sillok", "AI 각색": "AI Narration",
+           "추정": "Inferred", "확인 불가": "Not in records"},
+    "ja": {"사료 확인됨": "史料で確認", "AI 각색": "AIによる脚色",
+           "추정": "推定", "확인 불가": "出典なし"},
+    "zh": {"사료 확인됨": "史料确认", "AI 각색": "AI演绎",
+           "추정": "推断", "확인 불가": "无据可考"},
 }
+
+# "확인 불가" 판정 — LLM 응답 본문에 명시적 키워드 또는 빈 source_ids
+_NOT_IN_RECORDS_PATTERNS = [
+    "확인 불가", "확인되지 않", "기록이 없",
+    "not in", "no record", "could not find", "no source",
+    "確認できま", "記録にあり", "見当たり",
+    "无据", "无记录", "未找到", "没有记录",
+]
+
+
+def _auto_upgrade_to_not_in_records(badge: str, source_ids: list[str],
+                                     body: str) -> str:
+    """V6 — '추정' 으로 분류됐지만 본문에 '확인 불가' 류 키워드가 있고
+    출처 ID 도 비어 있으면 → '확인 불가' 배지로 자동 승격.
+
+    학자·전문가에게 환각이 아닌 명시적 데이터 부재임을 알림."""
+    if badge != "추정" or source_ids:
+        return badge
+    low = (body or "").lower()
+    for pat in _NOT_IN_RECORDS_PATTERNS:
+        if pat.lower() in low:
+            return "확인 불가"
+    return badge
 
 
 def parse_response(text: str) -> Tuple[str, list[str], str]:
@@ -73,6 +103,7 @@ def parse_response(text: str) -> Tuple[str, list[str], str]:
             sids = obj.get("source_ids") or []
             source_ids = [str(s) for s in sids] if isinstance(sids, list) else []
             body = BADGE_BLOCK_RE.sub("", text, count=1).strip()
+            badge = _auto_upgrade_to_not_in_records(badge, source_ids, body)
             return badge, source_ids, body
         except json.JSONDecodeError:
             pass
@@ -87,11 +118,14 @@ def parse_response(text: str) -> Tuple[str, list[str], str]:
             sids = obj.get("source_ids") or []
             source_ids = [str(s) for s in sids] if isinstance(sids, list) else []
             body = BADGE_INLINE_RE.sub("", text, count=1).strip()
+            badge = _auto_upgrade_to_not_in_records(badge, source_ids, body)
             return badge, source_ids, body
         except json.JSONDecodeError:
             pass
 
-    return "추정", [], text
+    # 3) 배지 블록 자체가 없을 때 — 본문 키워드만 보고 판단
+    badge_guess = _auto_upgrade_to_not_in_records("추정", [], text)
+    return badge_guess, [], text
 
 
 def sanitize_streaming_text(text: str) -> str:
