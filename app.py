@@ -856,30 +856,34 @@ st.markdown(
      * 원본 이미지 가로 비율 1.74:1 (305x175) — height 강제 안 함, 비율 유지.
      */
     .topbar-logo .topbar-peek {
-        flex: 0 0 130px;
+        flex: 0 0 110px;
         opacity: 1;
         pointer-events: none;
         display: flex; align-items: center;
     }
     .topbar-logo .topbar-peek img,
     .topbar-logo .topbar-peek svg {
-        width: 130px !important; height: auto !important;
+        width: 110px !important; height: auto !important;
         display: block;
     }
     @media (max-width: 720px) {
-        .topbar-logo .topbar-peek { flex: 0 0 100px; }
+        .topbar-logo .topbar-peek { flex: 0 0 90px; }
         .topbar-logo .topbar-peek img,
-        .topbar-logo .topbar-peek svg { width: 100px !important; height: auto !important; }
+        .topbar-logo .topbar-peek svg { width: 90px !important; height: auto !important; }
     }
     @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-    /* R2 — 브랜드 로고 (한지 인쇄 톤의 묵직한 서체) */
+    /* R2 — 브랜드 로고 (한지 인쇄 톤의 묵직한 서체)
+     * D11 — 한 줄 강제 (좁은 컬럼에서도 안 깨지게) */
     .topbar-logo .brand {
         font-family: var(--font-serif);
         font-weight: 900;
-        font-size: 24px;
+        font-size: 22px;
         line-height: 1.1;
         color: var(--ink) !important;
         letter-spacing: -0.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .topbar-logo .brand-sub {
         font-family: var(--font-sans);
@@ -889,6 +893,9 @@ st.markdown(
         opacity: 0.75;
         margin-top: 4px;
         letter-spacing: 0.2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     /* 톱바 안 selectbox·버튼 컴팩트화 */
@@ -5536,7 +5543,7 @@ if not st.session_state.get("current_profile"):
 # ─────────────────────────────────────────────────────────────
 st.markdown('<div class="topbar-tools">', unsafe_allow_html=True)
 
-bar_cols = st.columns([2.0, 1.2, 1.0, 1.0, 1.0, 0.85, 0.7, 0.7])
+bar_cols = st.columns([3.2, 1.0, 0.9, 0.9, 1.0, 0.85, 0.7, 0.65])
 
 with bar_cols[0]:
     # D8 — 좌측 SVG 로고 제거 (수채화 캐릭터와 톤 불일치)
@@ -5545,7 +5552,7 @@ with bar_cols[0]:
         f'<a href="?home=1" target="_self" class="topbar-logo-link" '
         f'title="첫 화면으로 돌아가기">'
         f'<div class="topbar-logo">'
-        f'<div class="topbar-peek">{char_img("peeking", width=130)}</div>'
+        f'<div class="topbar-peek">{char_img("peeking", width=110)}</div>'
         f'<div class="topbar-text-wrap">'
         f'  <div class="brand">사초(史草) AI</div>'
         f'  <div class="brand-sub">{T["brand_sub"]}</div>'
