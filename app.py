@@ -1746,51 +1746,66 @@ st.markdown(
     .course-progress-main { flex: 1; min-width: 0; }
 
     /* ── 코스 picker 후 preview 카드 (랜딩) — 일러스트 + 메타 ── */
+    /* D7 — 코스 preview 카드 (이미지 BG와 톤 통일, 중앙 정렬) */
     .course-preview {
-        display: flex; gap: 14px; align-items: center;
-        background: linear-gradient(135deg, #FFFCEF 0%, #FFF7DA 100%);
-        border: 2.5px solid var(--ink);
-        border-radius: 14px;
-        padding: 12px 16px;
-        margin: 8px 0 10px 0;
-        box-shadow: 3px 3px 0 var(--ink);
-        animation: course-preview-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        display: flex; gap: 18px; align-items: center;
+        background: var(--beige);  /* 이미지 BG (베이지)와 정확히 동일 톤 */
+        border: var(--border-2);
+        border-radius: var(--r-md);
+        padding: 18px 22px;
+        margin: 12px 0;
+        box-shadow: var(--shadow-sm);
+        animation: course-preview-in 0.4s ease-out;
     }
     @keyframes course-preview-in {
-        0% { opacity: 0; transform: translateY(-6px) scale(0.98); }
-        100% { opacity: 1; transform: translateY(0) scale(1); }
+        0% { opacity: 0; transform: translateY(-4px); }
+        100% { opacity: 1; transform: translateY(0); }
     }
     .course-preview-thumb {
-        flex: 0 0 140px;
-        border-radius: 10px;
+        flex: 0 0 160px;
+        border-radius: var(--r-sm);
         overflow: hidden;
-        border: 2px solid var(--ink);
-        box-shadow: 2px 2px 0 var(--ink);
+        border: var(--border-2);
+        box-shadow: var(--shadow-sm);
+        background: var(--beige);  /* 이미지 투명 영역도 톤 통일 */
     }
-    .course-preview-thumb img { display: block; width: 100%; height: auto; }
-    .course-preview-text { flex: 1; min-width: 0; }
+    .course-preview-thumb img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+    .course-preview-text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
     .course-preview-name {
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
-        font-size: 15px;
-        color: var(--red-deep);
-        margin-bottom: 4px;
+        font-family: var(--font-serif);
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--ink);
+        margin: 0;
         line-height: 1.3;
+        letter-spacing: -0.3px;
     }
     .course-preview-meta {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
-        font-size: 15px;
+        font-family: var(--font-sans);
+        font-size: 13px;
         color: var(--ink-soft);
-        margin-bottom: 4px;
+        margin: 0;
+        font-weight: 400;
     }
     .course-preview-intro {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
-        font-size: 12.5px;
+        font-family: var(--font-sans);
+        font-size: 13px;
         line-height: 1.55;
         color: var(--ink);
-        background: rgba(255, 247, 218, 0.55);
-        border-left: 3px solid var(--mustard);
+        background: rgba(168,85,74,0.06);
+        border-left: 2px solid var(--red-deep);
         border-radius: 0 6px 6px 0;
-        padding: 6px 10px;
+        padding: 8px 12px;
         margin: 6px 0 8px 0;
     }
     .course-preview-cards {
@@ -1838,8 +1853,21 @@ st.markdown(
         font-style: italic;
     }
     @media (max-width: 720px) {
-        .course-preview { flex-direction: column; text-align: center; }
-        .course-preview-thumb { flex: 0 0 auto; width: 70%; max-width: 220px; }
+        .course-preview {
+            flex-direction: column;
+            text-align: center;
+            align-items: center;  /* D7 — 명시적 중앙 정렬 (좌측 쏠림 픽스) */
+        }
+        .course-preview-thumb {
+            flex: 0 0 auto;
+            width: 80%;
+            max-width: 260px;
+            margin: 0 auto;       /* 박스 중앙 */
+        }
+        .course-preview-text {
+            align-items: center;
+            width: 100%;
+        }
         .course-progress-mini { flex: 0 0 44px; }
         .course-badges { justify-content: center; }
     }
@@ -4437,7 +4465,10 @@ def init_state() -> None:
     if "eliminated_options" not in st.session_state:
         st.session_state.eliminated_options = []
     if "play_mode" not in st.session_state:
-        st.session_state.play_mode = "course"        # "theme" | "course"
+        # D6 — 첫 진입 디폴트: "내 근처 사적" (GPS 자동 매칭)
+        # 사용자가 직접 골라야 하는 마찰 줄임. 위치 권한 거부 시 자연스럽게
+        # 다른 모드로 이동 가능.
+        st.session_state.play_mode = "nearby"   # "theme" | "course" | "nearby"
     if "course_id" not in st.session_state:
         st.session_state.course_id = "jeongdong"
     if "course_idx" not in st.session_state:
