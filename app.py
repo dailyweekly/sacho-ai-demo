@@ -227,11 +227,11 @@ st.markdown(
 st.markdown(
     """
     <style>
-    /* R2 — 폰트 통일: 손글씨 3종(Yeon Sung, Gowun Batang, Nanum Pen)
-     * 모두 제거. 한지 인쇄 톤의 Noto Serif KR + 본문 Noto Sans KR 만.
-     * (예전 폰트 import 도 호환 위해 유지 — legacy 클래스 graceful)
+    /* R2·D9 — 폰트 통일 (손글씨 3종 모두 제거됨, 143곳 일괄 치환)
+     * 한지 인쇄 톤의 Noto Serif KR + 본문 Noto Sans KR 2종만 로드.
+     * legacy import (Gowun Batang/Yeon Sung/Nanum Pen) 제거 — 페이지 로드 ↓
      */
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;700;900&family=Noto+Sans+KR:wght@300;400;500;700;900&family=Gowun+Batang:wght@400;700&family=Yeon+Sung&family=Nanum+Pen+Script&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;700;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
 
     /* ── R1 디자인 시스템 토큰 ── */
     :root {
@@ -559,7 +559,7 @@ st.markdown(
         cursor: pointer;
         transition: transform 0.1s, box-shadow 0.1s, background 0.15s,
                     border-color 0.15s, border-style 0.15s !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 14.5px !important;
         font-weight: 600 !important;
         color: var(--ink) !important;
@@ -572,7 +572,7 @@ st.markdown(
     }
     /* 라디오 옵션 내부 텍스트 박스도 폰트 + 줄바꿈 강제 */
     [data-testid="stRadio"] [role="radiogroup"] > label > div {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 14.5px !important;
         color: var(--ink) !important;
         word-break: keep-all !important;
@@ -725,7 +725,7 @@ st.markdown(
     }
     /* 셀렉트 드롭다운 메뉴 옵션 */
     [data-baseweb="popover"] [role="listbox"] li {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 14px !important;
         /* 한글 긴 코스명 — 단어 단위로 끊기 + 줄바꿈 허용 (모바일 잘림 방지) */
         white-space: normal !important;
@@ -766,7 +766,7 @@ st.markdown(
     }
     [data-testid="stExpander"] summary,
     [data-testid="stExpander"] details > summary {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 14px !important;
         color: var(--ink) !important;
         font-weight: 600 !important;
@@ -776,7 +776,7 @@ st.markdown(
         background: rgba(219,184,113,0.10) !important;
     }
     [data-testid="stExpander"] [data-testid="stMarkdownContainer"] {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 13.5px !important;
     }
 
@@ -784,7 +784,7 @@ st.markdown(
     [data-testid="stCaptionContainer"],
     .stCaption,
     [data-testid="stMarkdownContainer"] small {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive !important;
+        font-family: var(--font-sans) !important;
         font-size: 16px !important;
         color: var(--ink-soft) !important;
         opacity: 0.9 !important;
@@ -797,11 +797,11 @@ st.markdown(
     }
     /* 모든 버튼에 적용된 기본 — 만약 새 문제 버튼이 식별 안 되면 일반적으로 강조 */
     .stButton > button p {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-weight: 700 !important;
     }
     h1, h2, h3, h4 {
-        font-family: 'Gowun Batang', 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         color: var(--ink);
         letter-spacing: -0.3px;
     }
@@ -895,7 +895,7 @@ st.markdown(
         background: var(--cream) !important;
         box-shadow: 2px 2px 0 var(--ink);
         min-height: 38px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
     }
     .topbar-tools [data-testid="stPopover"] button,
     .topbar-tools .stButton button,
@@ -904,7 +904,7 @@ st.markdown(
         border: 2px solid var(--ink) !important;
         background: var(--cream) !important;
         color: var(--ink) !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         box-shadow: 2px 2px 0 var(--ink) !important;
         height: 38px !important;
         min-height: 38px !important;
@@ -948,7 +948,7 @@ st.markdown(
     }
     .hero-text p {
         margin: 8px 0 0 0;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 20px; line-height: 1.45; color: var(--ink-soft);
     }
     /* ── 퀘스트 랜딩 hero banner (문제 시작 전만)
@@ -1008,7 +1008,7 @@ st.markdown(
         padding: 4px 14px 8px 14px;
     }
     .hero.hero-scene-mode .hero-text h1 {
-        font-family: 'Yeon Sung', 'Black Han Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 28px;
         color: var(--ink);
         letter-spacing: 0.5px;
@@ -1059,7 +1059,7 @@ st.markdown(
         border: 2px solid var(--ink);
         border-radius: 18px;
         padding: 14px 18px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 16px; line-height: 1.7;
         flex: 1; position: relative;
     }
@@ -1139,10 +1139,10 @@ st.markdown(
     }
     .quest-intro-char { flex: 0 0 110px; animation: float-y 5s ease-in-out infinite; }
     .quest-intro-text h3 {
-        margin: 0; font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif; font-size: 22px;
+        margin: 0; font-family: var(--font-serif); font-size: 22px;
     }
     .quest-intro-text p {
-        margin: 4px 0 0 0; font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        margin: 4px 0 0 0; font-family: var(--font-serif);
         font-size: 14.5px; color: var(--ink); line-height: 1.6;
     }
 
@@ -1167,7 +1167,7 @@ st.markdown(
         background: var(--mustard);
         border: 2px solid var(--ink);
         border-radius: 10px;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 22px;
         box-shadow: 2px 2px 0 var(--ink);
         /* Q. 태그 — 새 문제 시 살짝 흔들리며 시선 끌기 */
@@ -1180,7 +1180,7 @@ st.markdown(
     }
     .quest-q-body {
         flex: 1;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 17px;
         line-height: 1.7;
         color: var(--ink);
@@ -1190,7 +1190,7 @@ st.markdown(
     .quest-result {
         padding: 12px 16px;
         border-radius: 12px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-weight: 700;
         font-size: 15.5px;
         margin: 12px 0;
@@ -1236,21 +1236,21 @@ st.markdown(
     }
     .quest-result-panel .qr-body { flex: 1; }
     .quest-result-panel .qr-label {
-        font-family: 'Yeon Sung', 'Black Han Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 19px;
         margin-bottom: 6px;
     }
     .quest-result-panel.correct .qr-label { color: #1E4D0F; }
     .quest-result-panel.wrong   .qr-label { color: #7A1F0F; }
     .quest-result-panel .qr-taunt {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 14.5px;
         font-style: italic;
         color: var(--ink);
         margin-bottom: 6px;
     }
     .quest-result-panel .qr-time {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 17px;
         color: var(--ink-soft);
     }
@@ -1323,7 +1323,7 @@ st.markdown(
         border-radius: 12px;
         padding: 10px 14px;
         margin-bottom: 14px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
     }
     .opt-recap .opt-row {
         padding: 4px 6px;
@@ -1353,7 +1353,7 @@ st.markdown(
         border-bottom: 1px solid rgba(58,42,31,0.10);
     }
     .landing-map-sub {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 15px;
         color: var(--ink-soft);
         opacity: 0.85;
@@ -1364,14 +1364,14 @@ st.markdown(
         border: 1.5px dashed #C97064;
         border-radius: 999px;
         padding: 4px 12px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12px;
         color: var(--ink);
     }
     .landing-map-geo .geo-status b { color: #2E6418; }
     .geo-hint {
         display: flex; align-items: center; height: 36px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13px;
         color: var(--ink-soft);
         background: #FFFCEF;
@@ -1384,7 +1384,7 @@ st.markdown(
     .kbd-hint-row {
         text-align: center;
         margin: 4px 0 10px 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 11.5px;
         color: var(--ink-soft);
         opacity: 0.85;
@@ -1398,7 +1398,7 @@ st.markdown(
         border: 1.5px solid var(--ink-soft);
         border-bottom-width: 2.5px;
         border-radius: 5px;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', monospace;
+        font-family: "SF Mono", "Consolas", "Monaco", "Courier New", monospace;
         font-size: 11.5px;
         font-weight: 700;
         color: var(--ink);
@@ -1434,7 +1434,7 @@ st.markdown(
     }
     .kculture-intro .kculture-intro-text {
         flex: 1;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13.5px;
         line-height: 1.6;
         color: var(--ink);
@@ -1445,7 +1445,7 @@ st.markdown(
         color: #FFF;
         padding: 2px 10px;
         border-radius: 999px;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12px;
         letter-spacing: 1px;
         margin-bottom: 4px;
@@ -1478,7 +1478,7 @@ st.markdown(
     }
     .time-hint-pill {
         display: inline-flex; align-items: center; gap: 4px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 11.5px;
         padding: 3px 10px;
         border-radius: 999px;
@@ -1504,7 +1504,7 @@ st.markdown(
         border-radius: 10px;
         padding: 10px 16px;
         margin: 4px 0 10px 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13px;
         color: var(--ink-soft);
         text-align: center;
@@ -1532,7 +1532,7 @@ st.markdown(
         border-radius: 12px;
         padding: 10px 16px;
         margin: 0 0 12px 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13.5px;
         color: #6A1F18;
         box-shadow: 2px 2px 0 rgba(58,42,31,0.15);
@@ -1558,14 +1558,14 @@ st.markdown(
         border: 2px solid var(--ink);
         border-radius: 999px;
         padding: 2px 10px;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13px;
         letter-spacing: 1px;
         box-shadow: 1.5px 1.5px 0 var(--ink);
     }
     .onboarding-card .onb-head h4 {
         margin: 0; border: none;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 16px; color: var(--ink);
     }
     .onboarding-card .onb-grid {
@@ -1577,7 +1577,7 @@ st.markdown(
         border: 1.5px dashed rgba(58,42,31,0.30);
         border-radius: 10px;
         padding: 10px 12px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
     }
     .onboarding-card .onb-cell .onb-icon { font-size: 22px; margin-bottom: 2px; }
     .onboarding-card .onb-cell b { font-size: 14px; color: var(--red-deep); }
@@ -1591,7 +1591,7 @@ st.markdown(
         border-left: 4px solid var(--mustard);
         border-radius: 4px 10px 10px 4px;
         padding: 8px 14px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13px;
         color: var(--ink);
     }
@@ -1606,7 +1606,7 @@ st.markdown(
         border-radius: 10px;
         padding: 8px 14px;
         margin: 8px 0 14px 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13px;
         color: var(--ink);
     }
@@ -1622,7 +1622,7 @@ st.markdown(
         background: #FFF7DA;
         border: 1.5px dashed var(--mustard);
         border-radius: 999px;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 16.5px;
         color: var(--ink-soft);
     }
@@ -1635,7 +1635,7 @@ st.markdown(
         font-size: 16px !important;
         padding: 14px 18px !important;
         min-height: 64px !important;
-        font-family: 'Yeon Sung', 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         letter-spacing: 0.5px;
     }
     .start-btn-wrap button:hover {
@@ -1655,7 +1655,7 @@ st.markdown(
         border-radius: 12px;
         padding: 10px 14px;
         margin: 8px 0 12px 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13.5px;
         color: var(--ink);
     }
@@ -1667,7 +1667,7 @@ st.markdown(
         border-radius: 10px;
         padding: 12px 16px;
         margin: 10px 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 14.5px;
         color: var(--ink);
         box-shadow: 2px 2px 0 var(--ink);
@@ -1676,12 +1676,12 @@ st.markdown(
     /* 직접 골라서 — 리스트 헤더 */
     .nearby-list-head {
         margin: 14px 0 8px 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 14px; font-weight: 600;
         color: var(--ink);
     }
     .nearby-list-head small {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 14px;
         color: var(--ink-soft);
     }
@@ -1692,7 +1692,7 @@ st.markdown(
         border-radius: 12px;
         padding: 10px 14px;
         margin: 6px 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         transition: transform 0.1s, border-color 0.1s;
     }
     .nearby-row:hover {
@@ -1724,7 +1724,7 @@ st.markdown(
         border: 1.5px dashed var(--ink);
         border-radius: 12px;
         padding: 10px 14px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13.5px;
         color: var(--ink);
         margin-bottom: 12px;
@@ -1803,7 +1803,7 @@ st.markdown(
         margin: 6px 0 8px 0;
     }
     .course-preview-cards {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12.5px;
         color: var(--ink);
     }
@@ -1839,7 +1839,7 @@ st.markdown(
     .course-badge .star-on  { color: var(--red-deep); letter-spacing: -1px; }
     .course-badge .star-off { color: rgba(58,42,31,0.25); letter-spacing: -1px; }
     .area-intro {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12.5px;
         color: var(--ink-soft);
         margin: 4px 0 8px 0;
@@ -1907,7 +1907,7 @@ st.markdown(
     .course-progress-meter {
         display: inline-flex; gap: 6px; align-items: baseline;
         margin-left: 6px;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 15px;
         color: var(--red-deep);
     }
@@ -1923,7 +1923,7 @@ st.markdown(
         padding: 11px 16px !important;
         margin: 4px 0 8px 0 !important;
         color: #6A1F18 !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 13.5px !important;
         font-weight: 700 !important;
         box-shadow: 2px 2px 0 #C97064 !important;
@@ -1972,7 +1972,7 @@ st.markdown(
         border-radius: 14px !important;
         box-shadow: 3px 3px 0 var(--ink) !important;
         color: var(--ink) !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 15.5px !important;
         font-weight: 500 !important;
         line-height: 1.55 !important;
@@ -2050,7 +2050,7 @@ st.markdown(
 
     /* 힌트 영역 — 태그(사용함/잠금) */
     .hint-tag {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13.5px;
         padding: 11px 16px;
         border-radius: 14px;
@@ -2081,7 +2081,7 @@ st.markdown(
         border: 2px dashed #BFBAB1;
         background: #F4F2EE;
         color: #9A958C;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 14px;
         text-decoration: line-through;
     }
@@ -2099,7 +2099,7 @@ st.markdown(
         border-radius: 14px;
         padding: 12px 14px;
         margin-bottom: 14px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
     }
     .opt-note-row {
         display: flex; gap: 10px; align-items: flex-start;
@@ -2146,18 +2146,18 @@ st.markdown(
     .quest-ending .ending-text { flex: 1; min-width: 0; }
     .quest-ending .ending-text h3 {
         margin: 0;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 24px; color: var(--ink);
         word-break: keep-all;
     }
     .quest-ending .ending-score {
         margin: 8px 0 4px 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 16px; color: var(--ink);
     }
     .quest-ending .ending-tier {
         margin: 6px 0 0 0;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 22px; color: var(--red-deep);
     }
     .quest-ending .ending-meta {
@@ -2170,7 +2170,7 @@ st.markdown(
         border: 1.5px dashed var(--ink);
         border-radius: 999px;
         padding: 3px 12px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12.5px;
         color: var(--ink);
         max-width: 100%;             /* 코스명 긴 pill 도 부모 폭 안에서 */
@@ -2213,7 +2213,7 @@ st.markdown(
         to   { opacity: 1; transform: translateY(0); }
     }
     .next-course-rec-hook {
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 16px;
         color: var(--red-deep);
         margin: 0 0 10px 0;
@@ -2249,7 +2249,7 @@ st.markdown(
         overflow-wrap: anywhere;
     }
     .next-course-rec-area {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12.5px;
         color: var(--ink-soft);
         margin: 0 0 6px 0;
@@ -2286,7 +2286,7 @@ st.markdown(
     .empty-result-text { flex: 1; min-width: 0; }
     .empty-result-text p {
         margin: 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 15px;
         color: var(--ink);
         line-height: 1.55;
@@ -2351,7 +2351,7 @@ st.markdown(
     .milestone-body { flex: 1; min-width: 0; z-index: 1; }
     .milestone-title {
         margin: 0 0 6px 0;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 22px;
         color: var(--red-deep);
         letter-spacing: 0.3px;
@@ -2359,7 +2359,7 @@ st.markdown(
     }
     .milestone-desc {
         margin: 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 14.5px;
         color: var(--ink);
         line-height: 1.5;
@@ -2392,7 +2392,7 @@ st.markdown(
     .sources-head-text { flex: 1; min-width: 0; }
     .sources-head-text h3 {
         margin: 0;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 22px;
         color: var(--red-deep);
         letter-spacing: 0.4px;
@@ -2400,7 +2400,7 @@ st.markdown(
     }
     .sources-head-text p {
         margin: 6px 0 0 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13.5px;
         color: var(--ink);
     }
@@ -2409,7 +2409,7 @@ st.markdown(
         margin: 22px 0 10px 0 !important;
         padding-bottom: 6px;
         border-bottom: 2px solid var(--ink);
-        font-family: 'Yeon Sung', 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 18px !important;
         color: var(--ink) !important;
         letter-spacing: 0.4px;
@@ -2441,7 +2441,7 @@ st.markdown(
     }
     .src-idx-title {
         margin: 0 0 6px 0 !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 15px !important;
         color: var(--ink) !important;
         line-height: 1.35 !important;
@@ -2449,20 +2449,20 @@ st.markdown(
         word-break: keep-all;
     }
     .src-idx-meta {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12px;
         color: var(--ink-soft);
         margin-bottom: 4px;
     }
     .src-idx-source {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 11.5px;
         color: var(--ink-soft);
         margin-bottom: 8px;
         word-break: keep-all;
     }
     .src-idx-details summary {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12.5px;
         color: var(--ink);
         cursor: pointer;
@@ -2501,7 +2501,7 @@ st.markdown(
     .lb-head-text { flex: 1; min-width: 0; }
     .lb-head-text h3 {
         margin: 0;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 22px;
         color: var(--red-deep);
         letter-spacing: 0.4px;
@@ -2509,7 +2509,7 @@ st.markdown(
     }
     .lb-head-text p {
         margin: 6px 0 0 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13px;
         color: var(--ink);
     }
@@ -2527,7 +2527,7 @@ st.markdown(
         border: 2px solid var(--ink);
         border-radius: 14px;
         box-shadow: 2px 2px 0 var(--ink);
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         color: var(--ink);
         transition: transform 0.1s;
     }
@@ -2543,7 +2543,7 @@ st.markdown(
         line-height: 1;
         font-weight: 700;
         color: var(--ink-soft);
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
     }
     .lb-rank-top { font-size: 26px; color: var(--red-deep); }
     .lb-name {
@@ -2555,14 +2555,14 @@ st.markdown(
         overflow-wrap: anywhere;
     }
     .lb-you {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 13px;
         color: var(--red-deep);
         margin-left: 4px;
         font-weight: 500;
     }
     .lb-value {
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 22px;
         color: var(--red-deep);
         line-height: 1;
@@ -2579,7 +2579,7 @@ st.markdown(
         background: #FFF7DA;
         border: 2.5px dashed var(--red-deep);
         border-radius: 14px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 14.5px;
         color: var(--ink);
         text-align: center;
@@ -2633,14 +2633,14 @@ st.markdown(
     }
     .profile-picker-card h2 {
         margin: 0;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 26px;
         color: var(--red-deep);
         letter-spacing: 0.5px;
     }
     .profile-picker-sub {
         margin: 8px 0 0 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 14.5px;
         color: var(--ink);
     }
@@ -2653,7 +2653,7 @@ st.markdown(
         border: 2px solid var(--ink);
         border-radius: 999px;
         box-shadow: 2px 2px 0 var(--ink);
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13.5px;
         color: var(--ink);
         text-align: center;
@@ -2668,7 +2668,7 @@ st.markdown(
         margin: 22px auto 8px auto !important;
         padding-bottom: 6px;
         border-bottom: 1.5px dashed var(--ink-soft);
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 15px !important;
         color: var(--ink) !important;
     }
@@ -2680,7 +2680,7 @@ st.markdown(
         background: #FFF7DA;
         border: 1.5px dashed var(--ink-soft);
         border-radius: 12px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13.5px;
         color: var(--ink);
         text-align: center;
@@ -2696,7 +2696,7 @@ st.markdown(
         border: 1.5px solid var(--ink);
         border-radius: 999px;
         box-shadow: 1.5px 1.5px 0 var(--ink);
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12.5px;
         font-weight: 600;
         color: var(--ink);
@@ -2728,7 +2728,7 @@ st.markdown(
         to   { opacity: 1; transform: translateY(0); }
     }
     .resume-hook {
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 16px;
         color: #2E6418;
         margin: 0 0 10px 0;
@@ -2748,7 +2748,7 @@ st.markdown(
     .resume-thumb img { display: block; width: 100%; height: auto; }
     .resume-info { flex: 1; min-width: 0; }
     .resume-progress {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 14px;
         color: var(--ink);
         margin: 0;
@@ -2783,11 +2783,11 @@ st.markdown(
         padding-bottom: 10px;
     }
     .why-card .why-title {
-        font-family: 'Yeon Sung', 'Black Han Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 24px; color: var(--ink); letter-spacing: 0.5px;
     }
     .why-card .why-sub {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 17px; color: var(--ink-soft);
     }
     .why-card .why-grid {
@@ -2808,12 +2808,12 @@ st.markdown(
         background: var(--mustard);
         border: 2px solid var(--ink);
         border-radius: 50%;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-weight: 700;
         box-shadow: 1.5px 1.5px 0 var(--ink);
     }
     .why-card .why-cell b {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 14.5px;
         color: var(--red-deep);
     }
@@ -2845,7 +2845,7 @@ st.markdown(
         }
     }
     .suggest-section h5 {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 17px; margin: 8px 0 6px 0;
     }
     .suggest-char {
@@ -2920,7 +2920,7 @@ st.markdown(
         box-shadow: 3px 3px 0 var(--ink);
         padding: 14px 18px !important;
         margin: 0 0 18px 0 !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 15.5px; line-height: 1.75;
     }
     /* 사용자 메시지 — 살짝 따뜻한 톤 */
@@ -2941,7 +2941,7 @@ st.markdown(
         padding: 4px 12px 4px 6px;
         border: 2px solid var(--ink);
         border-radius: 999px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-weight: 700; font-size: 13.5px;
         box-shadow: 2px 2px 0 var(--ink);
         margin: 2px 0 8px 0;
@@ -2975,7 +2975,7 @@ st.markdown(
         margin: 12px 0;
         box-shadow: 3px 3px 0 var(--mustard);
         position: relative;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         /* 등장 시 부드럽게 fade + 살짝 위에서 떨어짐 */
         animation: card-drop-in 0.5s ease-out backwards;
         transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
@@ -3035,7 +3035,7 @@ st.markdown(
         border: 2px solid var(--ink);
         border-radius: 10px;
         box-shadow: 2px 2px 0 var(--ink);
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-weight: 700;
         font-size: 13.5px;
         text-decoration: none !important;
@@ -3068,7 +3068,7 @@ st.markdown(
         color: var(--ink) !important;
         border: 1.5px solid var(--ink-soft);
         border-radius: 999px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12.5px;
         font-weight: 600;
         text-decoration: none !important;
@@ -3109,7 +3109,7 @@ st.markdown(
         border: 1px dashed rgba(58,42,31,0.20);
         border-radius: 8px;
         padding: 4px 12px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
     }
     .evidence-card .evidence-details summary {
         cursor: pointer;
@@ -3146,7 +3146,7 @@ st.markdown(
     .evidence-card .dataset-chip {
         display: inline-block;
         padding: 3px 10px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 11.5px;
         font-weight: 700;
         color: #5C3A1F;
@@ -3165,7 +3165,7 @@ st.markdown(
     /* ── 응답 메타 (품삯 띠) ──────────────────────────── */
     .meta-row {
         display: inline-flex; gap: 14px; flex-wrap: wrap;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 16px; color: var(--ink);
         background: #FFF7DA;
         border: 1.5px dashed var(--ink);
@@ -3177,7 +3177,7 @@ st.markdown(
     /* ── thinking ─────────────────────────────────── */
     .thinking {
         display: inline-flex; align-items: center; gap: 10px;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 19px; color: var(--ink); opacity: 0.85;
         margin: 4px 0;
     }
@@ -3206,7 +3206,7 @@ st.markdown(
         background: transparent;
         padding: 18px 6px 6px 6px;
         margin: 28px auto 0 auto;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
     }
     .footer-strip .footer-char {
         flex: 0 0 44px;
@@ -3221,7 +3221,7 @@ st.markdown(
         max-width: 880px;
         margin: 6px auto 18px auto;
         padding: 10px 14px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 11.5px;
         line-height: 1.7;
         color: rgba(58,42,31,0.75);
@@ -3241,7 +3241,7 @@ st.markdown(
     }
     .footer-attrib-summary {
         cursor: pointer;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 13px;
         color: rgba(58,42,31,0.65);
         padding: 4px 10px;
@@ -3311,7 +3311,7 @@ st.markdown(
         border: none !important;
         outline: none !important;
         box-shadow: none !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 16px !important;
         color: var(--ink) !important;
         padding: 16px 20px !important;
@@ -3366,11 +3366,11 @@ st.markdown(
     .collection-head-text { flex: 1; }
     .collection-head-text h3 {
         margin: 0; font-size: 22px; font-weight: 700;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
     }
     .collection-head-text p {
         margin: 4px 0 0 0;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 19px; color: var(--ink-soft);
     }
     .collection-head-text b { color: var(--red-deep); font-weight: 700; }
@@ -3408,13 +3408,13 @@ st.markdown(
     }
     .collection-empty-text { flex: 1; z-index: 1; }
     .collection-empty-text h3 {
-        margin: 0; font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        margin: 0; font-family: var(--font-serif);
         font-size: 20px; color: var(--ink);
         letter-spacing: 0.3px;
     }
     .collection-empty-text p {
         margin: 6px 0 12px 0;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 18px; color: var(--ink-soft);
     }
     /* 빈 보관함 — '어떻게 채우나' 3단계 미니 가이드 */
@@ -3481,7 +3481,7 @@ st.markdown(
     }
     .gate-brand-text h1 {
         margin: 0;
-        font-family: 'Yeon Sung', 'Black Han Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 32px;
         color: var(--ink);
         letter-spacing: 1px;
@@ -3489,7 +3489,7 @@ st.markdown(
     }
     .gate-brand-text p {
         margin: 4px 0 0 0;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 17px;
         color: var(--ink-soft);
         opacity: 0.85;
@@ -3547,13 +3547,13 @@ st.markdown(
     }
     .gate-why-cell .why-body { flex: 1; }
     .gate-why-cell .why-body b {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 14.5px;
         color: var(--red-deep) !important;
     }
     .gate-why-cell .why-body p {
         margin: 4px 0 0 0;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12.5px;
         line-height: 1.55;
         color: var(--ink);
@@ -3573,14 +3573,14 @@ st.markdown(
     .gate-quote-mark {
         position: absolute;
         top: -10px; left: 14px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 42px;
         color: var(--mustard);
         line-height: 1;
         text-shadow: 0 1px 0 #FFF, 0 2px 0 var(--ink);
     }
     .gate-quote-text {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 16px;
         line-height: 1.6;
         color: var(--ink);
@@ -3588,7 +3588,7 @@ st.markdown(
     }
     .gate-quote-who {
         margin-top: 8px;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 16px;
         color: var(--ink-soft);
         text-align: right;
@@ -3598,7 +3598,7 @@ st.markdown(
         margin-top: 6px;
         padding-top: 6px;
         border-top: 1px dashed rgba(140,106,60,0.30);
-        font-family: 'Gowun Batang', 'Georgia', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13px;
         line-height: 1.5;
         color: var(--ink-soft);
@@ -3668,14 +3668,14 @@ st.markdown(
     }
     .door-card .door-title {
         text-align: center;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 22px; color: #FFF8E5;
         text-shadow: 1.5px 1.5px 0 var(--ink);
         margin-bottom: 4px;
     }
     .door-card .door-sub {
         text-align: center;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 16px; color: #FFE9DD;
         margin-bottom: 14px;
     }
@@ -3686,7 +3686,7 @@ st.markdown(
         border-radius: 10px;
         padding: 8px 12px;
         text-align: center;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13px;
         color: #8C2A18;
     }
@@ -3696,7 +3696,7 @@ st.markdown(
         border: 2px solid var(--ink) !important;
         border-radius: 10px !important;
         text-align: center !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         letter-spacing: 3px;
         font-size: 16px !important;
         padding: 11px 14px !important;
@@ -3711,7 +3711,7 @@ st.markdown(
         border: 2px solid var(--ink) !important;
         border-radius: 10px !important;
         box-shadow: 2px 2px 0 var(--ink) !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-weight: 700 !important;
     }
     .door-card [data-testid="stFormSubmitButton"] button:hover {
@@ -3745,7 +3745,7 @@ st.markdown(
         border: 2.5px solid var(--ink);
         border-radius: 18px;
         padding: 14px 18px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 15.5px; line-height: 1.7;
         text-align: center; color: var(--ink);
         margin: 4px 4px 14px 4px;
@@ -3772,7 +3772,7 @@ st.markdown(
     }
     .gate-bubble small {
         display: block; margin-top: 6px;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 16px; color: var(--ink-soft); opacity: 0.85;
     }
     /* 입력칸 — 동글동글 */
@@ -3780,7 +3780,7 @@ st.markdown(
         border-radius: 14px !important;
         border: 2.5px solid var(--ink) !important;
         background: #FFFDF6 !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 16px !important;
         padding: 12px 16px !important;
         box-shadow: 2px 2px 0 var(--ink) !important;
@@ -3799,7 +3799,7 @@ st.markdown(
         border: 2.5px solid var(--ink) !important;
         background: #FFE7A0 !important;
         color: var(--ink) !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-weight: 700 !important;
         font-size: 16px !important;
         box-shadow: 3px 3px 0 var(--ink) !important;
@@ -3839,7 +3839,7 @@ st.markdown(
         background: #FFF7DA;
         border: 1.5px dashed rgba(58,42,31,0.35);
         border-radius: 999px;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 14.5px;
         color: var(--ink);
         opacity: 0.85;
@@ -4024,7 +4024,7 @@ st.markdown(
     .door-card .door-err-stamp {
         background: #B0322A; color: #FFF;
         padding: 1px 8px;
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12px;
         border-radius: 4px;
         letter-spacing: 1px;
@@ -4034,7 +4034,7 @@ st.markdown(
     .door-card .door-err-tag {
         background: #FFF7DA; color: #8C2A18;
         padding: 1px 8px;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 13px;
         border: 1px dashed #B0322A;
         border-radius: 4px;
@@ -4048,7 +4048,7 @@ st.markdown(
         background: linear-gradient(135deg, #FFF8E5 0%, #FFE9A6 60%);
         border: 2px dashed #8C5A28;
         border-radius: 12px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13.5px;
         color: #3A2A1F;
         text-align: center;
@@ -4122,7 +4122,7 @@ st.markdown(
         border: 2.5px solid #6A1F18;
         border-radius: 6px;
         color: #FFE9A6;
-        font-family: 'Yeon Sung', 'Black Han Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13px;
         display: flex; align-items: center; justify-content: center;
         transform: rotate(-9deg);
@@ -4145,7 +4145,7 @@ st.markdown(
         background: #B0322A;
         color: #FFE9A6;
         padding: 3px 12px;
-        font-family: 'Yeon Sung', 'Black Han Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 13px;
         letter-spacing: 3px;
         border-radius: 4px;
@@ -4163,7 +4163,7 @@ st.markdown(
         padding: 3px 10px;
     }
     .gate-foot .foot-tag {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 14px;
         color: var(--ink-soft);
     }
@@ -4178,7 +4178,7 @@ st.markdown(
         border: 2px dashed #C97064;
         border-radius: 14px;
         padding: 10px 14px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         text-align: center;
         margin-top: 10px;
         color: #7A3A2A;
@@ -4186,7 +4186,7 @@ st.markdown(
     }
     .gate-foot {
         margin-top: 14px; text-align: center;
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 16px; color: var(--ink-soft); opacity: 0.7;
     }
     /* 게이트 안쪽 Why + How-to-play */
@@ -4200,11 +4200,11 @@ st.markdown(
         margin-bottom: 12px; flex-wrap: wrap;
     }
     .gate-why-title {
-        font-family: 'Yeon Sung', 'Black Han Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 22px; color: var(--ink); letter-spacing: 0.4px;
     }
     .gate-why-sub {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
+        font-family: var(--font-sans);
         font-size: 17px; color: var(--ink-soft);
     }
     .gate-why-grid {
@@ -4218,7 +4218,7 @@ st.markdown(
         border: 1.5px dashed rgba(58,42,31,0.22);
         border-radius: 12px;
         padding: 10px 12px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
     }
     .gate-why-cell b {
         font-size: 13.5px; color: var(--red-deep);
@@ -4232,7 +4232,7 @@ st.markdown(
         border: 1.5px solid var(--ink);
         border-radius: 12px;
         padding: 12px 16px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
     }
     .gate-howto b {
         display: block; margin-bottom: 6px;
@@ -4303,7 +4303,7 @@ st.markdown(
     }
     [data-testid="stSpinner"] > div {
         display: inline-flex !important; align-items: center; gap: 12px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 14.5px !important;
         color: var(--ink) !important;
     }
@@ -4330,7 +4330,7 @@ st.markdown(
         border: 1.5px dashed var(--ink-soft);
         border-radius: 999px;
         padding: 4px 12px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         font-size: 12.5px;
         color: var(--ink);
         white-space: nowrap;
@@ -4339,14 +4339,14 @@ st.markdown(
     .gate-section-h {
         margin: 4px 0 8px 0 !important;
         border: none !important;
-        font-family: 'Yeon Sung', 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
+        font-family: var(--font-serif) !important;
         font-size: 16px !important;
         color: var(--red-deep) !important;
     }
 
     /* ── 데이터 출처 · 차별성 매트릭스 (게이트/popover 공용) ── */
     .data-sources {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: var(--font-serif);
         color: var(--ink);
     }
     .sources-tbl {
@@ -4366,7 +4366,7 @@ st.markdown(
         text-align: left;
         padding: 8px 10px;
         border-bottom: 1.5px solid var(--ink);
-        font-family: 'Gaegu', 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+        font-family: 'Gaegu', var(--font-serif);
         font-size: 13px;
     }
     .sources-tbl td {
