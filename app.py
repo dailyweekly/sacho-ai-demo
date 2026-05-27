@@ -4341,10 +4341,13 @@ def _persist_save_now() -> None:
       - 컬렉션 변경 (정답으로 사료 추가될 때)
       - 프로파일 변경 직후 (1회 강제)
 
-    current_profile 미설정 시 no-op.
+    current_profile 미설정 또는 _trial_mode (체험) 시 no-op.
     """
     nick = st.session_state.get("current_profile")
     if not nick:
+        return
+    # X1 — 체험 모드는 저장 안 함 (게스트 진행은 휘발성)
+    if st.session_state.get("_trial_mode", False):
         return
     try:
         _persist_save(dict(st.session_state), nick)
@@ -4534,6 +4537,8 @@ _GATE_I18N: dict[str, dict] = {
         "door_sub": "암호를 속삭여 주오",
         "submit_first": "🗝 들여 보내 주시오",
         "submit_retry": "🗝 다시 한 번",
+        "trial_btn":   "🎁 30초 체험 (비번 없이)",
+        "trial_hint":  "비밀번호 없이 사관실 한 바퀴 — 진행은 저장되지 않소이다",
         "door_err_text": "어어… 그 암호가 아닌 듯하오…",
         "stamp_words": ["한 번 더", "위험", "출입 금지"],
         "bubble_hint": "(Whisper the password at the door →)",
@@ -4580,6 +4585,8 @@ _GATE_I18N: dict[str, dict] = {
         "door_sub": "Whisper the password",
         "submit_first": "🗝 Open the gate",
         "submit_retry": "🗝 Try again",
+        "trial_btn":   "🎁 30-second trial (no password)",
+        "trial_hint":  "Walk through without a password — progress won't be saved",
         "door_err_text": "Hm… that doesn't seem to be the password…",
         "stamp_words": ["one more", "warning", "denied"],
         "bubble_hint": "(사관 speaks in Korean — you're welcome →)",
@@ -4626,6 +4633,8 @@ _GATE_I18N: dict[str, dict] = {
         "door_sub": "合言葉をささやいて",
         "submit_first": "🗝 通させていただきます",
         "submit_retry": "🗝 もう一度",
+        "trial_btn":   "🎁 30秒お試し (パスワード不要)",
+        "trial_hint":  "パスワードなしで一周 — 進行は保存されませぬ",
         "door_err_text": "おや… 合言葉が違うようで…",
         "stamp_words": ["もう一度", "注意", "立入禁止"],
         "bubble_hint": "(史官は韓国語で話します — どうぞ →)",
@@ -4672,6 +4681,8 @@ _GATE_I18N: dict[str, dict] = {
         "door_sub": "低声说出口令",
         "submit_first": "🗝 请进",
         "submit_retry": "🗝 再来一次",
+        "trial_btn":   "🎁 30秒试用 (无需密码)",
+        "trial_hint":  "无需密码,体验一圈 — 进度不会保存",
         "door_err_text": "咦… 口令不对呢…",
         "stamp_words": ["再来", "警告", "禁止入内"],
         "bubble_hint": "(史官说韩语 — 欢迎您 →)",
@@ -4853,6 +4864,31 @@ def render_password_gate(expected: str) -> None:
             submitted = st.form_submit_button(
                 GI["submit_first"] if attempts == 0 else GI["submit_retry"]
             )
+        # X1 — 비밀번호 없이 체험 진입 버튼 (TOP1 funnel 마찰 해결)
+        # 클릭 시 게스트 닉네임 + 첫 코스 첫 문제 자동 진입 (저장 X)
+        if st.button(
+            GI.get("trial_btn", "🎁 체험"),
+            key="gate_trial_btn",
+            use_container_width=True,
+            help=GI.get("trial_hint", ""),
+        ):
+            st.session_state.auth_ok = True
+            st.session_state.auth_attempts = 0
+            st.session_state.language = glang
+            st.session_state._trial_mode = True
+            # 게스트 닉네임 — 시간 기반 unique (저장 X 라 충돌 무관)
+            import time as _t
+            _guest_nick = {
+                "ko": f"손님 #{int(_t.time()) % 10000}",
+                "en": f"Guest #{int(_t.time()) % 10000}",
+                "ja": f"ゲスト #{int(_t.time()) % 10000}",
+                "zh": f"访客 #{int(_t.time()) % 10000}",
+            }.get(glang, f"Guest #{int(_t.time()) % 10000}")
+            st.session_state.current_profile = _guest_nick
+            # 체험은 영속화 안 함 — _trial_mode 플래그로 _persist_save_now 가 skip
+            st.session_state.pop("_gate_line_idx", None)
+            st.session_state.pop("_gate_quote_idx", None)
+            st.rerun()
         if attempts > 0:
             sw = GI["stamp_words"]
             stamp_word = (
@@ -7263,6 +7299,39 @@ def render_quest_page() -> None:
             f"#사초AI #한국사 #문체부AI공모전"
         )
         with st.expander(T["share_export_h"], expanded=False):
+            # X3 — 카톡·인스타용 PNG 이미지 (1080x1080 정사각)
+            try:
+                from core.share_card import render_share_card
+                _png_bytes = render_share_card(
+                    course_name=course_name,
+                    tier=tier,
+                    tier_label=tier_msg,
+                    score=score, total=total,
+                    nickname=st.session_state.get("current_profile", "사관"),
+                    accuracy_pct=accuracy_pct,
+                    credits=st.session_state.credits,
+                    lang=st.session_state.language,
+                )
+                if _png_bytes:
+                    _img_lbls = {
+                        "ko": "🎨 결과 이미지 (카톡·인스타용)",
+                        "en": "🎨 Result image (for sharing)",
+                        "ja": "🎨 結果画像 (シェア用)",
+                        "zh": "🎨 结果图片 (分享用)",
+                    }
+                    st.download_button(
+                        _img_lbls.get(
+                            st.session_state.language, _img_lbls["ko"]
+                        ),
+                        data=_png_bytes,
+                        file_name=f"sacho_ai_result_{cid}.png",
+                        mime="image/png",
+                        use_container_width=True,
+                        type="primary",
+                    )
+            except Exception as _share_err:
+                import sys as _sys
+                print(f"[share_card] {_share_err}", file=_sys.stderr)
             st.code(share_text, language=None)
             st.download_button(
                 "📄 결과 텍스트 저장 (.txt)",

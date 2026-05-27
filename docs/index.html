@@ -4,15 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>사초(史草) AI — 한국사 사료 검증형 퀴즈 게임</title>
-<meta name="description" content="한국사 1차 사료 + AI 무한 출제 · 한·영·일·중 동시 지원 · 문체부 AI 공모전">
+<meta name="description" content="한국사 1차 사료 + AI 무한 출제 · 한·영·일·중 동시 지원 · 9개 도보 코스 · 132건 사료">
 
-<!-- Open Graph (Facebook · KakaoTalk · LinkedIn 표준)
-     KakaoTalk 은 JavaScript 미실행 크롤러라 정적 메타 태그가 필요.
-     이 페이지는 그 용도 + 1초 뒤 Streamlit 본 앱으로 자동 이동. -->
+<!-- Open Graph (Facebook · KakaoTalk · LinkedIn) -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사초 AI">
 <meta property="og:title" content="사초(史草) AI — 한국사 사료 검증형 퀴즈 게임">
-<meta property="og:description" content="한국사 1차 사료 + AI 무한 출제 · 한·영·일·중 동시 지원">
+<meta property="og:description" content="고조선~광복 · 1차 사료 132건 · 9개 도보 코스 · 4언어 동시 지원">
 <meta property="og:image" content="https://raw.githubusercontent.com/dailyweekly/sacho-ai-demo/main/assets/og_share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -22,108 +20,362 @@
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="사초(史草) AI — 한국사 사료 검증형 퀴즈 게임">
-<meta name="twitter:description" content="한국사 1차 사료 + AI 무한 출제 · 한·영·일·중 동시 지원">
+<meta name="twitter:description" content="고조선~광복 · 1차 사료 132건 · 4언어 동시 지원">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/dailyweekly/sacho-ai-demo/main/assets/og_share.png">
-
-<!-- 1.2초 뒤 본 앱으로 자동 이동 (사용자가 미리보기 보고 클릭하지 않는 경우 대비) -->
-<meta http-equiv="refresh" content="1.2; url=https://sacho-ai.streamlit.app">
 
 <!-- iOS PWA -->
 <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/dailyweekly/sacho-ai-demo/main/assets/icon_apple_180.png">
 <meta name="theme-color" content="#C97064">
 
 <style>
+  :root {
+    --beige: #FBF7F2; --cream: #FFFCEF; --paper: #F2EBD9;
+    --ink: #3A2A1F; --ink-soft: #6B5A40;
+    --red: #C97064; --red-deep: #A8554A;
+    --mustard: #DBB871; --sage: #B5C5A8; --sky: #B8D4DE;
+  }
+  * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0;
     font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont,
                  'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-    background: #FBF7F2;
-    color: #3A2A1F;
-  }
-  body {
-    min-height: 100vh;
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    text-align: center;
-    padding: 2rem 1.5rem;
     background:
       radial-gradient(rgba(58,42,31,0.04) 1px, transparent 1px),
-      #FBF7F2;
+      var(--beige);
     background-size: 26px 26px;
+    color: var(--ink);
+    line-height: 1.55;
+    word-break: keep-all;
   }
-  .card {
-    max-width: 480px;
-    padding: 28px 24px 24px 24px;
-    background: #FFFCEF;
-    border: 2.5px solid #3A2A1F;
+  .container { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+  .hero { text-align: center; padding: 56px 20px 36px 20px; }
+  .hero-icon {
+    width: 110px; height: 110px;
     border-radius: 22px;
-    box-shadow: 5px 5px 0 #3A2A1F;
-  }
-  .icon {
-    width: 120px; height: 120px;
-    border-radius: 18px;
-    border: 2px solid #3A2A1F;
-    box-shadow: 3px 3px 0 #3A2A1F;
+    border: 2.5px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
     margin-bottom: 18px;
-    display: block; margin-left: auto; margin-right: auto;
   }
-  h1 {
-    font-size: 26px;
-    margin: 0 0 8px 0;
-    color: #3A2A1F;
-    letter-spacing: 0.5px;
+  .hero h1 { font-size: 32px; margin: 0 0 10px 0; color: var(--ink); letter-spacing: 0.5px; }
+  .hero .tagline { font-size: 17px; color: var(--red-deep); margin: 0 0 4px 0; font-weight: 600; }
+  .hero .sub { color: var(--ink-soft); font-size: 14.5px; margin: 6px 0 26px 0; }
+  .hero-ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .cta {
+    display: inline-block; padding: 14px 30px;
+    text-decoration: none; border: 2.5px solid var(--ink);
+    border-radius: 14px; box-shadow: 3px 3px 0 var(--ink);
+    font-weight: 700; font-size: 15.5px;
+    transition: transform 0.12s, box-shadow 0.12s; cursor: pointer;
   }
-  .sub {
-    color: #6B5A40;
-    font-size: 14px;
-    margin: 0 0 4px 0;
-    line-height: 1.5;
+  .cta:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .cta-primary { background: linear-gradient(135deg, #FFE9A6, #FFD55A); color: var(--ink); }
+  .cta-secondary { background: var(--cream); color: var(--ink); }
+  .lang-line { margin-top: 20px; color: var(--ink-soft); font-size: 12.5px; }
+
+  .section { padding: 40px 20px; }
+  .section h2 { text-align: center; font-size: 24px; color: var(--ink); margin: 0 0 8px 0; letter-spacing: 0.3px; }
+  .section-sub { text-align: center; color: var(--ink-soft); font-size: 14px; margin: 0 0 28px 0; }
+
+  .values-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 20px; }
+  .value-card {
+    background: var(--cream); border: 2.5px solid var(--ink);
+    border-radius: 18px; box-shadow: 4px 4px 0 var(--ink);
+    padding: 22px 18px; text-align: center;
   }
-  .small {
-    color: #8a7560;
-    font-size: 12.5px;
-    margin: 14px 0 18px 0;
+  .value-icon { font-size: 36px; margin-bottom: 10px; }
+  .value-card h3 { font-size: 17px; margin: 0 0 8px 0; color: var(--red-deep); }
+  .value-card p { font-size: 13.5px; color: var(--ink); margin: 0; line-height: 1.55; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    background: linear-gradient(135deg, #FFE9A6 0%, #FFD55A 100%);
+    border: 3px solid var(--ink); border-radius: 22px;
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 24px 20px; margin: 28px auto 0 auto; max-width: 720px;
   }
-  a.cta {
-    display: inline-block;
-    padding: 12px 28px;
-    background: linear-gradient(135deg, #FFE9A6, #FFD55A);
-    color: #3A2A1F;
-    text-decoration: none;
-    border: 2.5px solid #3A2A1F;
-    border-radius: 14px;
-    box-shadow: 3px 3px 0 #3A2A1F;
-    font-weight: 700;
-    font-size: 15px;
-    transition: transform 0.12s, box-shadow 0.12s;
+  .stat { text-align: center; }
+  .stat-n {
+    font-size: 32px; font-weight: 800; color: var(--red-deep); line-height: 1;
+    font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
   }
-  a.cta:hover {
-    transform: translate(-1px, -1px);
-    box-shadow: 4px 4px 0 #3A2A1F;
+  .stat-label { font-size: 12.5px; color: var(--ink); margin-top: 4px; }
+
+  .who-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 20px; }
+  .who-card {
+    background: var(--cream); border: 2px solid var(--ink);
+    border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); padding: 16px 18px;
   }
-  .lang {
-    margin-top: 14px;
-    color: #8a7560;
-    font-size: 11.5px;
+  .who-card h4 { margin: 0 0 6px 0; font-size: 15.5px; color: var(--red-deep); }
+  .who-card p { margin: 0; font-size: 13.5px; color: var(--ink); line-height: 1.55; }
+
+  .pricing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 20px; }
+  .plan {
+    background: var(--cream); border: 2.5px solid var(--ink);
+    border-radius: 18px; box-shadow: 4px 4px 0 var(--ink);
+    padding: 24px 18px; text-align: center;
+  }
+  .plan.featured {
+    background: linear-gradient(135deg, #FFE9A6 0%, #FFD55A 100%);
+    transform: translateY(-6px);
+  }
+  .plan-name { font-size: 16px; font-weight: 700; color: var(--red-deep); margin: 0 0 6px 0; }
+  .plan-price {
+    font-size: 28px; font-weight: 800; color: var(--ink); margin: 6px 0 4px 0; line-height: 1;
+    font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+  }
+  .plan-period { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 16px 0; }
+  .plan ul { list-style: none; padding: 0; margin: 12px 0; text-align: left; font-size: 13.5px; color: var(--ink); }
+  .plan li { padding: 5px 0; border-bottom: 1px dashed rgba(58,42,31,0.15); }
+  .plan li:last-child { border-bottom: none; }
+  .plan .coming {
+    display: inline-block; margin-top: 12px; padding: 5px 12px;
+    background: rgba(58,42,31,0.08); border-radius: 999px;
+    font-size: 11.5px; color: var(--ink-soft); text-decoration: none;
+  }
+
+  .b2b {
+    background: var(--paper); border: 2.5px dashed var(--ink-soft);
+    border-radius: 22px; padding: 28px 24px; margin-top: 24px; text-align: center;
+  }
+  .b2b h3 { margin: 0 0 8px 0; font-size: 19px; color: var(--ink); }
+  .b2b p { margin: 0 0 16px 0; font-size: 14px; color: var(--ink-soft); }
+  .b2b-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 18px 0; }
+  .b2b-tag {
+    background: var(--cream); border: 1.5px solid var(--ink-soft);
+    border-radius: 999px; padding: 4px 12px; font-size: 12.5px; color: var(--ink);
+  }
+
+  .faq-list { margin-top: 20px; }
+  .faq-item {
+    background: var(--cream); border: 1.5px solid rgba(58,42,31,0.20);
+    border-radius: 12px; padding: 14px 18px; margin-bottom: 10px;
+  }
+  .faq-item summary { cursor: pointer; font-weight: 700; color: var(--ink); font-size: 14.5px; list-style: none; }
+  .faq-item summary::before { content: "📌 "; }
+  .faq-item[open] summary::before { content: "📂 "; }
+  .faq-item p { margin: 12px 0 0 0; color: var(--ink); font-size: 13.5px; line-height: 1.6; }
+
+  footer {
+    text-align: center; padding: 36px 20px 28px 20px;
+    color: var(--ink-soft); font-size: 12.5px;
+    border-top: 1px dashed rgba(58,42,31,0.20); margin-top: 24px;
+  }
+  footer a { color: var(--red-deep); text-decoration: none; font-weight: 600; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 720px) {
+    .hero h1 { font-size: 24px; }
+    .hero .tagline { font-size: 14.5px; }
+    .values-grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); padding: 20px 16px; }
+    .stat-n { font-size: 26px; }
+    .who-grid { grid-template-columns: 1fr; }
+    .pricing { grid-template-columns: 1fr; }
+    .plan.featured { transform: none; }
+    .section { padding: 28px 16px; }
+    .container { padding: 0 12px; }
   }
 </style>
 </head>
 <body>
-  <div class="card">
-    <img class="icon" src="https://raw.githubusercontent.com/dailyweekly/sacho-ai-demo/main/assets/icon_apple_180.png" alt="사초 AI 아이콘"
-         onerror="this.style.display='none'">
-    <h1>📜 사초(史草) AI</h1>
-    <p class="sub"><b>한국사 사료 검증형 퀴즈 게임</b></p>
-    <p class="sub">고조선~광복 · 사료 132건 · 도보 코스 9종</p>
-    <p class="small">곧 사관실 대문으로 이동합니다…</p>
-    <a class="cta" href="https://sacho-ai.streamlit.app">🗝 바로 입장</a>
-    <p class="lang">한 · ENG · 日本語 · 中文 동시 지원</p>
+
+<section class="hero container">
+  <img class="hero-icon"
+       src="https://raw.githubusercontent.com/dailyweekly/sacho-ai-demo/main/assets/icon_apple_180.png"
+       alt="사초 AI 아이콘"
+       onerror="this.style.display='none'">
+  <h1>📜 사초(史草) AI</h1>
+  <p class="tagline">한국사 1차 사료 검증형 퀴즈 게임</p>
+  <p class="sub">고조선부터 광복까지 · 9개 도보 코스 · 132건 1차 사료 · 한·영·일·중 동시</p>
+  <div class="hero-ctas">
+    <a class="cta cta-primary" href="https://sacho-ai.streamlit.app">🎁 30초 체험 (무료)</a>
+    <a class="cta cta-secondary" href="#pricing">📋 요금제·도입 문의</a>
+  </div>
+  <p class="lang-line">한 · ENG · 日本語 · 中文 동시 지원 · 모바일 PWA</p>
+</section>
+
+<section class="section container">
+  <h2>왜 사초 AI 인가?</h2>
+  <p class="section-sub">범용 AI · 위키 검색 · 오디오 가이드와는 다릅니다</p>
+  <div class="values-grid">
+    <div class="value-card">
+      <div class="value-icon">📜</div>
+      <h3>출처 클릭 검증</h3>
+      <p>모든 답변에 <b>조선왕조실록·고려사·한국사DB</b> 1차 사료 링크.
+         GPT처럼 환각 X, 클릭 한 번에 원문 직접 확인.</p>
+    </div>
+    <div class="value-card">
+      <div class="value-icon">⚖️</div>
+      <h3>학설은 한쪽이 아니다</h3>
+      <p>정몽주 선죽교 사후 윤색설 같은 의견 분기 사안은
+         <b>양측 견해를 함께</b> 제시. 단일 정답 강요 X.</p>
+    </div>
+    <div class="value-card">
+      <div class="value-icon">🚶</div>
+      <h3>장소와 연결된 학습</h3>
+      <p>정동·경주·광화문 등 <b>9개 도보 코스</b>.
+         실제 관광지에서 그 자리의 역사 맥락을 능동 퀴즈로.</p>
+    </div>
   </div>
 
-  <noscript>
-    <p style="margin-top:20px;">
-      <a href="https://sacho-ai.streamlit.app">사초 AI 바로가기</a>
-    </p>
-  </noscript>
+  <div class="stats">
+    <div class="stat"><div class="stat-n">132</div><div class="stat-label">📚 1차 사료</div></div>
+    <div class="stat"><div class="stat-n">9</div><div class="stat-label">🚶 도보 코스</div></div>
+    <div class="stat"><div class="stat-n">4</div><div class="stat-label">🌐 언어</div></div>
+    <div class="stat"><div class="stat-n">∞</div><div class="stat-label">🎲 AI 무한 출제</div></div>
+  </div>
+</section>
+
+<section class="section container">
+  <h2>이런 분들께 추천</h2>
+  <div class="who-grid">
+    <div class="who-card">
+      <h4>👨‍👩‍👧 가족 · 부모님과</h4>
+      <p>만 8세+ 가족 모드 — 어휘 자동 조절, 쉬운 코스 우선 정렬.
+         한 PC에서 닉네임별 진행 분리 (가족 4명 각자 두루마리).</p>
+    </div>
+    <div class="who-card">
+      <h4>🎓 학생 · 한국사 학습자</h4>
+      <p>위키/나무위키 검색 대신, 1차 사료 근거의 4지선다 + 사관 해설.
+         9개 코스 = 한 학기 보조 교재 분량.</p>
+    </div>
+    <div class="who-card">
+      <h4>🧳 외국인 관광객</h4>
+      <p>한국 여행 중 모바일로 영어·일본어·중국어로 즉시 학습.
+         경복궁·덕수궁·경주 등 현장에서 가벼운 게임처럼.</p>
+    </div>
+    <div class="who-card">
+      <h4>🏛 박물관 · 도서관 · 학교</h4>
+      <p>사이트 라이선스로 기관 도입 가능. 화이트라벨·관내 무료 제공·
+         관람객 사전학습 등 맞춤 설정 협의.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section container" id="pricing">
+  <h2>요금제</h2>
+  <p class="section-sub">개인은 freemium · 기관은 별도 견적 협의</p>
+  <div class="pricing">
+    <div class="plan">
+      <div class="plan-name">🌱 무료</div>
+      <div class="plan-price">₩0</div>
+      <div class="plan-period">평생 무료</div>
+      <ul>
+        <li>🚶 3개 코스 (정동·북촌·경주)</li>
+        <li>💬 자유 채팅 일 5회</li>
+        <li>📚 컬렉션 30개</li>
+        <li>🌐 4언어 모두</li>
+        <li>🏆 닉네임 랭킹</li>
+      </ul>
+      <span class="coming">현재 모든 기능 무료 (공모전 시연 중)</span>
+    </div>
+    <div class="plan featured">
+      <div class="plan-name">💎 프리미엄</div>
+      <div class="plan-price">₩4,900</div>
+      <div class="plan-period">월 · 언제든 해지</div>
+      <ul>
+        <li>🚶 <b>9개 코스 전체</b> + 신규 추가</li>
+        <li>💬 자유 채팅 <b>무제한</b></li>
+        <li>📚 컬렉션 132개 (전체)</li>
+        <li>🎯 시즌 챌린지 + 한정 칭호</li>
+        <li>🚫 광고 없음</li>
+      </ul>
+      <a class="coming"
+         href="mailto:heescompany@gmail.com?subject=%5B%EC%82%AC%EC%B4%88AI%5D%20%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84%20%EC%B6%9C%EC%8B%9C%20%EC%95%8C%EB%A6%BC%20%EC%8B%A0%EC%B2%AD&body=%EC%82%AC%EC%B4%88%20AI%20%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84%20%EC%B6%9C%EC%8B%9C%20%EC%95%8C%EB%A6%BC%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%95%A9%EB%8B%88%EB%8B%A4.">
+        ⏰ 출시 알림 신청
+      </a>
+    </div>
+    <div class="plan">
+      <div class="plan-name">🏛 기관용</div>
+      <div class="plan-price">별도</div>
+      <div class="plan-period">연 라이선스</div>
+      <ul>
+        <li>🏫 사이트·도메인 라이선스</li>
+        <li>🎨 화이트라벨 (로고·색)</li>
+        <li>📍 코스 커스텀 (지역 특화)</li>
+        <li>📊 사용 통계 리포트</li>
+        <li>📞 전담 지원</li>
+      </ul>
+      <a class="coming"
+         href="mailto:heescompany@gmail.com?subject=%5B%EC%82%AC%EC%B4%88AI%5D%20%EA%B8%B0%EA%B4%80%20%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4%20%EB%AC%B8%EC%9D%98">
+        ✉ 견적 문의
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="b2b">
+    <h3>🏛 기관·기업 도입 검토 중이시라면</h3>
+    <p>도서관·학교·박물관·관광공사·출판사·여행사 등<br/>
+       한국 문화 콘텐츠 보조 도구로 활용 가능합니다.</p>
+    <div class="b2b-tags">
+      <span class="b2b-tag">시·도 교육청</span>
+      <span class="b2b-tag">국립박물관</span>
+      <span class="b2b-tag">지자체 관광과</span>
+      <span class="b2b-tag">한국사 교재 출판</span>
+      <span class="b2b-tag">호텔·관광지</span>
+      <span class="b2b-tag">한국어 학원</span>
+    </div>
+    <a class="cta cta-primary"
+       href="mailto:heescompany@gmail.com?subject=%5B%EC%82%AC%EC%B4%88AI%5D%20%EA%B8%B0%EA%B4%80%20%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4%20%EB%AC%B8%EC%9D%98&body=%EC%86%8C%EC%86%8D%2F%EA%B8%B0%EA%B4%80%2F%EB%AA%A9%EC%A0%81%EC%9D%84%20%EC%95%8C%EB%A0%A4%20%EC%A3%BC%EC%8B%9C%EB%A9%B4%20%EB%8B%B5%EB%B3%80%20%EB%93%9C%EB%A6%AC%EA%B2%A0%EC%8A%B5%EB%8B%88%EB%8B%A4.">
+      ✉ heescompany@gmail.com
+    </a>
+  </div>
+</section>
+
+<section class="section container">
+  <h2>자주 묻는 질문</h2>
+  <div class="faq-list">
+    <details class="faq-item">
+      <summary>지금 바로 써볼 수 있나요?</summary>
+      <p>네, "🎁 30초 체험" 버튼으로 바로 입장 가능합니다 (비밀번호 없이).
+         정식 진행 저장은 닉네임 입력 후부터입니다.</p>
+    </details>
+    <details class="faq-item">
+      <summary>사료 데이터는 어디서 왔나요?</summary>
+      <p>국사편찬위원회 「조선왕조실록 정보」, 「승정원일기」, 「한국사데이터베이스」 등
+         공공데이터포털 1차 사료 9종을 기반으로 직접 큐레이션했습니다 (132건).
+         모든 답변에 원문 URL 링크가 있어 클릭 한 번에 검증 가능합니다.</p>
+    </details>
+    <details class="faq-item">
+      <summary>GPT나 위키와 무엇이 다른가요?</summary>
+      <p>① 모든 응답에 1차 사료 URL 링크 (환각 차단)<br/>
+         ② 학설 갈리는 사안은 양측 견해 명시 (단일 정답 강요 X)<br/>
+         ③ 9개 도보 코스 — 장소와 연결된 능동 퀴즈 학습<br/>
+         ④ "확인 불가" 별도 배지 — 데이터 없는 건 명확히 표시</p>
+    </details>
+    <details class="faq-item">
+      <summary>한 PC에서 가족이 같이 써도 진행이 섞이지 않나요?</summary>
+      <p>네, 닉네임별 두루마리(프로파일) 8개까지 분리됩니다.
+         가족 4명이 각자 닉네임을 만들면 사초·연승·컬렉션 모두 독립적으로
+         저장되고, 같은 PC 안에서 누가 1위인지 랭킹 비교도 가능합니다.</p>
+    </details>
+    <details class="faq-item">
+      <summary>인터넷이 약한 곳(박물관·지하철)에서도 쓸 수 있나요?</summary>
+      <p>네, "📡 오프라인 모드" 토글로 LLM 호출 없이 사료 메타로
+         코스 퀴즈 진행 가능합니다 (채팅 모드는 온라인 복귀 후).</p>
+    </details>
+    <details class="faq-item">
+      <summary>유료 결제는 언제부터 가능한가요?</summary>
+      <p>현재는 공모전 데모 단계로 모든 기능을 무료로 제공합니다.
+         프리미엄·기관 요금제는 공모전 후 정식 출시 예정입니다.
+         "출시 알림 신청"으로 이메일을 남겨주시면 우선 안내드립니다.</p>
+    </details>
+  </div>
+</section>
+
+<footer>
+  📜 사초(史草) AI · 제4회 문화체육관광 인공지능·데이터 활용 공모전<br/>
+  <a href="https://github.com/dailyweekly/sacho-ai-demo">GitHub</a> ·
+  <a href="mailto:heescompany@gmail.com">heescompany@gmail.com</a> ·
+  <a href="https://sacho-ai.streamlit.app">앱 바로가기</a>
+</footer>
+
+<noscript>
+  <p style="text-align:center; padding: 20px;">
+    <a href="https://sacho-ai.streamlit.app">사초 AI 바로가기</a>
+  </p>
+</noscript>
 </body>
 </html>
