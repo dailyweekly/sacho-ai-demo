@@ -628,9 +628,9 @@ st.markdown(
         position: relative;
     }
 
-    /* R3 — 셀렉트박스 (새 디자인 시스템) */
+    /* R3·D4 — 셀렉트박스 (따뜻한 베이지로 톤 통일) */
     [data-testid="stSelectbox"] [data-baseweb="select"] > div {
-        background: var(--cream) !important;
+        background: var(--paper) !important;
         border: var(--border-2) !important;
         border-radius: var(--r-md) !important;
         box-shadow: var(--shadow-sm) !important;
@@ -644,14 +644,46 @@ st.markdown(
     [data-testid="stSelectbox"] [data-baseweb="select"]:hover > div {
         border-color: rgba(58,42,31,0.40) !important;
         box-shadow: var(--shadow-md) !important;
-        background: #FFFEF8 !important;
+        background: #EBE2CC !important;
         transform: none !important;
     }
-    /* R3 — 톱바 내부 위젯 — 모두 동일 미니멀 룩 */
+    /* D5 — 닉네임 chip (인장 미학으로 강조)
+     * 마커 div + sibling 셀렉터로 톱바 닉네임만 별도 스타일.
+     * 적색 인장 BG + cream 텍스트 — "내 사관 두루마리" 정체성 강조.
+     */
+    .topbar-profile-marker { display: none; }
+    [data-testid="stMarkdownContainer"]:has(.topbar-profile-marker)
+        + [data-testid="stElementContainer"] [data-testid="stButton"] button,
+    .topbar-profile-marker + [data-testid="stElementContainer"]
+        [data-testid="stButton"] button {
+        background: var(--red-deep) !important;  /* 인장 적색 */
+        color: var(--cream) !important;
+        border: 1.5px solid var(--red-deep) !important;
+        font-weight: 600 !important;
+        letter-spacing: 0px !important;
+        position: relative;
+    }
+    [data-testid="stMarkdownContainer"]:has(.topbar-profile-marker)
+        + [data-testid="stElementContainer"] [data-testid="stButton"] button:hover,
+    .topbar-profile-marker + [data-testid="stElementContainer"]
+        [data-testid="stButton"] button:hover {
+        background: #8C2A18 !important;  /* 더 진한 적색 */
+        border-color: #8C2A18 !important;
+        box-shadow: var(--shadow-md) !important;
+    }
+    [data-testid="stMarkdownContainer"]:has(.topbar-profile-marker)
+        + [data-testid="stElementContainer"] [data-testid="stButton"] button p,
+    .topbar-profile-marker + [data-testid="stElementContainer"]
+        [data-testid="stButton"] button p {
+        color: var(--cream) !important;
+        font-weight: 600 !important;
+    }
+
+    /* R3·D4 — 톱바 내부 위젯 — 따뜻한 베이지 통일 */
     .topbar-tools [data-testid="stSelectbox"] [data-baseweb="select"] > div,
     .topbar-tools [data-testid="stButton"] button,
     .topbar-tools [data-testid="stPopover"] button {
-        background: var(--cream) !important;
+        background: var(--paper) !important;
         border: var(--border-2) !important;
         border-radius: var(--r-md) !important;
         box-shadow: var(--shadow-sm) !important;
@@ -672,7 +704,7 @@ st.markdown(
     .topbar-tools [data-testid="stPopover"] button:hover {
         border-color: rgba(58,42,31,0.40) !important;
         box-shadow: var(--shadow-md) !important;
-        background: #FFFEF8 !important;
+        background: #EBE2CC !important;
         transform: none !important;
     }
     .topbar-tools [data-testid="stButton"] button p {
@@ -2811,11 +2843,11 @@ st.markdown(
         50% { transform: rotate(-2deg) translateY(-3px); }
     }
 
-    /* R3 — stButton 통일 (도장 offset → soft elevation) */
+    /* R3·D4 — stButton: 따뜻한 베이지 (베이지 BG 와 톤 통일, 흰색 느낌 제거) */
     .stButton > button {
         border-radius: var(--r-md) !important;
         border: var(--border-2) !important;
-        background: var(--cream) !important;
+        background: var(--paper) !important;  /* #F2EBD9 따뜻한 베이지 */
         color: var(--ink) !important;
         font-family: var(--font-sans) !important;
         font-weight: 500 !important;
@@ -2831,11 +2863,11 @@ st.markdown(
     .stButton > button:hover {
         border-color: rgba(58,42,31,0.40) !important;
         box-shadow: var(--shadow-md) !important;
-        background: #FFFEF8 !important;
+        background: #EBE2CC !important;  /* 살짝 더 진한 호버 */
         transform: none !important;
     }
     .stButton > button:active {
-        background: #F2EBD9 !important;
+        background: #DDD0B0 !important;
         box-shadow: var(--shadow-sm) !important;
     }
     /* Primary 버튼 — 단색 강조 (먹 검정) */
@@ -5497,11 +5529,17 @@ with bar_cols[0]:
     )
     # 프로파일 chip — 클릭 시 프로파일 선택 화면으로 (N3)
     # 오프라인 모드 ON 이면 배지 prefix (O5)
+    # D5 — 인장(印) 미학으로 강조: 적색 BG + cream 텍스트 (다른 버튼과 차별)
     _cur_nick = st.session_state.get("current_profile", "")
     if _cur_nick:
         _chip_label = T["profile_chip_label"].format(name=_cur_nick)
         if st.session_state.get("offline_mode", False):
             _chip_label = f"{T['offline_badge']} · {_chip_label}"
+        # 마커 div — sibling CSS 셀렉터 매칭용
+        st.markdown(
+            '<div class="topbar-profile-marker"></div>',
+            unsafe_allow_html=True,
+        )
         if st.button(
             _chip_label,
             key="topbar_profile_chip",
