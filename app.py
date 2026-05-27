@@ -1714,7 +1714,8 @@ st.markdown(
     .onboarding-card .onb-cell .onb-icon {
         display: none;  /* 이모지 픽토 제거 — 미니멀 */
     }
-    .onboarding-card .onb-cell b {
+    /* D14 — direct child b 만 block (셀 헤더), p 안 b 는 inline 유지 */
+    .onboarding-card .onb-cell > b {
         font-family: var(--font-serif);
         font-size: 14px;
         font-weight: 700;
@@ -1727,6 +1728,11 @@ st.markdown(
         font-family: var(--font-sans);
         font-size: 12.5px; line-height: 1.55;
         color: var(--ink-soft);
+    }
+    .onboarding-card .onb-cell p b {
+        font-weight: 700;
+        color: var(--red-deep);
+        display: inline;
     }
     .onboarding-card .onb-rec {
         background: transparent;
