@@ -189,8 +189,8 @@ SUGGESTED_QUESTIONS_BY_LANG = {
 UI_TEXT = {
     "ko": {
         # ── 게임 모드 ───────────────────────────────────
-        "mode_quest":   "퀘스트",
-        "mode_chat":    "자유 대화",
+        "mode_quest":   "퀴즈",
+        "mode_chat":    "채팅",
         "quest_intro_title":  "사관의 두루마리 퀘스트",
         "quest_intro_desc":   "사관이 한국사 문제를 내드립니다. 4지선다로 답하고 사초(史草)를 쌓아 보시구려.",
         "quest_theme_label":  "주제 고르기",
@@ -417,8 +417,8 @@ UI_TEXT = {
         "back_to_chat": "← 사관에게 돌아가기",
     },
     "en": {
-        "mode_quest":   "Quest",
-        "mode_chat":    "Free chat",
+        "mode_quest":   "Quiz",
+        "mode_chat":    "Chat",
         "quest_intro_title":  "Scroll-keeper's Quest",
         "quest_intro_desc":   "The Sagwan poses a question. Pick one of four answers and earn Sacho (史草) credits.",
         "quest_theme_label":  "Pick a theme",
@@ -628,8 +628,8 @@ UI_TEXT = {
         "back_to_chat": "← Back to the Sagwan",
     },
     "ja": {
-        "mode_quest":   "クエスト",
-        "mode_chat":    "自由対話",
+        "mode_quest":   "クイズ",
+        "mode_chat":    "チャット",
         "quest_intro_title":  "巻物クエスト",
         "quest_intro_desc":   "史官が韓国史の問題を出します。4択で答えて 史草を貯めましょう。",
         "quest_theme_label":  "テーマを選ぶ",
@@ -839,8 +839,8 @@ UI_TEXT = {
         "back_to_chat": "← 史官のもとへ",
     },
     "zh": {
-        "mode_quest":   "任务",
-        "mode_chat":    "自由对话",
+        "mode_quest":   "测验",
+        "mode_chat":    "聊天",
         "quest_intro_title":  "卷子任务",
         "quest_intro_desc":   "史官出韩国史题,四选一作答,累积史草积分。",
         "quest_theme_label":  "选择主题",
