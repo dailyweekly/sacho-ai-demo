@@ -200,12 +200,21 @@ st.markdown(
         setMeta('name', 'twitter:image', '{_OG_IMAGE}');
         // 검색엔진
         setMeta('name', 'description', '{_OG_DESC}');
-        // iOS Add-to-Home-Screen
+        // iOS Add-to-Home-Screen + notch 대응
         setLink('apple-touch-icon', '{_APPLE_TOUCH}');
         setMeta('name', 'theme-color', '{_THEME_COLOR}');
         setMeta('name', 'apple-mobile-web-app-capable', 'yes');
         setMeta('name', 'apple-mobile-web-app-status-bar-style', 'default');
         setMeta('name', 'apple-mobile-web-app-title', '사초 AI');
+        // M1 — viewport-fit=cover 강제 (iPhone notch · safe area 대응)
+        var vp = document.querySelector('meta[name="viewport"]');
+        if (vp) {{
+            var c = vp.getAttribute('content') || '';
+            if (c.indexOf('viewport-fit') === -1) {{
+                vp.setAttribute('content',
+                    c + ', viewport-fit=cover');
+            }}
+        }}
     }})();
     </script>
     """,
@@ -279,6 +288,99 @@ st.markdown(
         word-break: keep-all;       /* 한국어 단어 중간 절단 방지 (전역) */
         overflow-wrap: break-word;  /* 영문 긴 단어만 break */
     }
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     * M2~M5 — 모바일 정교 픽스 (주 사용 환경)
+     * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+    /* M5 — safe-area (iPhone notch + 홈 인디케이터 대응) */
+    body {
+        padding-left: env(safe-area-inset-left, 0);
+        padding-right: env(safe-area-inset-right, 0);
+    }
+
+    /* M2 — chat_input 모바일 sticky 복원
+     * 키보드 표시 시 input 이 화면 밖으로 밀려 사라지던 치명 버그 픽스
+     */
+    @media (max-width: 720px) {
+        [data-testid="stBottomBlockContainer"],
+        [data-testid="stBottom"] {
+            position: sticky !important;
+            bottom: 0 !important;
+            background: var(--beige) !important;
+            padding-bottom: env(safe-area-inset-bottom, 8px) !important;
+            border-top: var(--border-1);
+            z-index: 100 !important;
+        }
+        [data-testid="stChatInput"] {
+            min-height: 56px !important;
+        }
+    }
+
+    /* M3 — 터치 영역 iOS HIG 44px 준수
+     * 톱바·게이트·답안 등 모든 인터랙티브 요소 최소 44px 강제
+     */
+    @media (max-width: 720px) {
+        .topbar-tools [data-testid="stButton"] button,
+        .topbar-tools [data-testid="stPopover"] button,
+        .topbar-tools [data-baseweb="select"] > div,
+        .gate-card [data-testid="stButton"] button,
+        .gate-lang-row [data-testid="stButton"] button {
+            min-height: 44px !important;
+            max-height: none !important;
+        }
+        /* 답안 4지선다 — 모바일에서 더 큰 터치 + 충분 간격 */
+        .quest-opts-zone ~ [data-testid="stButton"] button,
+        [data-testid="stMarkdown"]:has(.quest-opts-zone) ~
+            [data-testid="stElementContainer"] [data-testid="stButton"] button {
+            min-height: 60px !important;
+            margin-bottom: 10px !important;
+            padding: 14px 16px !important;
+            font-size: 15px !important;
+        }
+    }
+
+    /* M4 — hero scene 이미지 모바일 높이 캡 (first-fold 회복) */
+    @media (max-width: 720px) {
+        .hero-banner img,
+        .quest-hero-banner img,
+        .hero-scene-mode img {
+            max-height: 30vh !important;
+            object-fit: cover !important;
+            object-position: center !important;
+        }
+    }
+
+    /* M5b — 통계바 (.credit-bar) 모바일 폰트·padding 압축 */
+    @media (max-width: 720px) {
+        .credit-bar {
+            padding: 10px 14px !important;
+            gap: 10px !important;
+            font-size: 13px !important;
+        }
+        .credit-bar b {
+            font-size: 11.5px !important;
+            margin-right: 2px;
+        }
+        .credit-bar .credit-num {
+            font-size: 16px !important;
+            margin-left: 3px;
+        }
+        .credit-bar .credit-best {
+            font-size: 11px !important;
+        }
+        .credit-bar .credit-sep {
+            font-size: 12px !important;
+        }
+    }
+
+    /* M5c — 모바일에서 hover 효과 비활성 (sticky hover state 버그 방지) */
+    @media (hover: none) {
+        .stButton > button:hover,
+        [data-testid="stSelectbox"] [data-baseweb="select"]:hover > div {
+            transform: none !important;
+        }
+    }
+
     /* ── Streamlit 위젯 내부 텍스트 (cascade 안 닿는 곳) ── */
     [data-testid="stButton"] button,
     [data-testid="stMarkdownContainer"] p,
