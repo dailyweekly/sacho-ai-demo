@@ -780,6 +780,24 @@ st.markdown(
         font-weight: 600 !important;
     }
 
+    /* D12 — 톱바 ⚙ popover 버튼 (단색 아이콘만, 텍스트 없음) */
+    .topbar-tools [data-testid="stPopover"] button {
+        font-family: var(--font-sans) !important;
+        font-size: 22px !important;
+        font-weight: 400 !important;
+        line-height: 1 !important;
+        padding: 4px !important;
+        text-align: center !important;
+        /* 이모지 컬러 강제 단색화 (텍스트로 렌더) */
+        font-variant-emoji: text;
+        color: var(--ink) !important;
+    }
+    /* popover 안 chevron(▼) 화살표 숨김 — 아이콘만 단독 표시 */
+    .topbar-tools [data-testid="stPopover"] button svg,
+    .topbar-tools [data-testid="stPopover"] button [data-testid="stIconMaterial"] {
+        display: none !important;
+    }
+
     /* R3·D4 — 톱바 내부 위젯 — 따뜻한 베이지 통일 */
     .topbar-tools [data-testid="stSelectbox"] [data-baseweb="select"] > div,
     .topbar-tools [data-testid="stButton"] button,
@@ -5804,7 +5822,7 @@ with bar_cols[5]:
         st.rerun()
 
 with bar_cols[6]:
-    with st.popover("설정", use_container_width=True):
+    with st.popover("⚙", use_container_width=True):
         # S1 — 사료 인덱스 페이지 진입 (학자·심사용 데이터 신뢰성)
         _is_src = st.session_state.view == "sources"
         if st.button(T["sources_btn"], key="popover_sources_btn",
