@@ -5505,17 +5505,25 @@ with bar_cols[6]:
             value=st.session_state.show_map,
         )
         # O3 — 오프라인 모드 토글 (박물관·관광지·지하철 등)
-        _prev_offline = st.session_state.get("offline_mode", False)
-        _new_offline = st.toggle(
-            T["offline_mode_label"],
-            value=_prev_offline,
-            help=T["offline_mode_help"],
-            key="offline_mode_toggle",
+        # key="offline_mode" 로 widget ↔ session_state 자동 sync.
+        # (이전 패턴: value=+key= 동시 사용 + 별도 state 수정 → Streamlit 충돌
+        #  으로 토글 효과가 적용 안 되던 문제 해결)
+        st.session_state.setdefault("offline_mode", False)
+        _last_persisted = st.session_state.get(
+            "_offline_persisted", st.session_state.offline_mode
         )
-        if _new_offline != _prev_offline:
-            st.session_state.offline_mode = _new_offline
-            _persist_save_now()
-            st.rerun()
+        st.toggle(
+            T["offline_mode_label"],
+            key="offline_mode",
+            help=T["offline_mode_help"],
+        )
+        # 토글 변경 감지 → 영속화 (on_change callback 안 쓰는 안전 패턴)
+        if st.session_state.offline_mode != _last_persisted:
+            try:
+                _persist_save_now()
+                st.session_state._offline_persisted = st.session_state.offline_mode
+            except Exception:
+                pass
         # V3 — 글자크기 토글 (시니어 가독성 + 시연 시 큰 화면 잘 보이게)
         st.markdown("---")
         _fs_options = {
@@ -8427,16 +8435,15 @@ for msg in st.session_state.messages:
 
 # ─────────────────────────────────────────────────────────────
 # 사용자 입력 — O4: 오프라인 모드면 채팅 차단 (LLM 호출 불가)
+# 단일 chat_input 호출 + disabled 인자만 분기 (Streamlit 위젯 식별 안정성)
 # ─────────────────────────────────────────────────────────────
 pending = st.session_state.pop("_pending_query", None)
-if st.session_state.get("offline_mode", False):
-    # 채팅 input 비활성 + 안내 카드
+_is_offline_mode = st.session_state.get("offline_mode", False)
+if _is_offline_mode and not pending:
     st.info(T["offline_chat_blocked"])
-    user_query = pending  # 직전 _pending 만 처리 (모드 전환 직전 큐)
-    if not user_query:
-        st.chat_input(T["placeholder"], disabled=True)
-else:
-    user_query = pending or st.chat_input(T["placeholder"])
+# chat_input 항상 한 번만 호출 — 오프라인 시 disabled
+_typed = st.chat_input(T["placeholder"], disabled=_is_offline_mode)
+user_query = pending or _typed
 
 if user_query:
     if not api_key_present:
