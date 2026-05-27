@@ -1499,17 +1499,21 @@ st.markdown(
         color: var(--ink);
     }
     .landing-map-geo .geo-status b { color: #2E6418; }
+    /* D15 — display:flex 제거 (모바일에서 텍스트가 flex item 으로
+     * 분할돼 단어 단위로 column 깨지던 버그 픽스) */
     .geo-hint {
-        display: flex; align-items: center; height: 36px;
-        font-family: var(--font-serif);
+        font-family: var(--font-sans);
         font-size: 13px;
+        line-height: 1.55;
         color: var(--ink-soft);
-        background: #FFFCEF;
-        border: 1.5px dashed rgba(58,42,31,0.20);
-        border-radius: 10px;
-        padding: 0 14px;
-        margin: -4px 0 8px 0;
+        background: var(--beige);
+        border: var(--border-1);
+        border-radius: var(--r-md);
+        padding: 10px 14px;
+        margin: 4px 0 12px 0;
+        word-break: keep-all;
     }
+    .geo-hint b { color: var(--ink); font-weight: 600; }
     /* ── 키보드 단축키 힌트 (질문 중) ── */
     .kbd-hint-row {
         text-align: center;
