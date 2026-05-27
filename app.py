@@ -227,18 +227,47 @@ st.markdown(
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&family=Yeon+Sung&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap');
-
-    /* ── 한국어 fallback 체인 (정의 — 모든 font-family 끝에 추가됨) ──
-     * Google Fonts 미로딩 시 모바일 (iOS/Android/Windows) 별 한국어 시스템 폰트로
-     * graceful fallback. serif/sans-serif 만 두면 한글 glyph 없는 영문 폰트로
-     * 렌더되어 '글자 깨짐' 발생.
+    /* R2 — 폰트 통일: 손글씨 3종(Yeon Sung, Gowun Batang, Nanum Pen)
+     * 모두 제거. 한지 인쇄 톤의 Noto Serif KR + 본문 Noto Sans KR 만.
+     * (예전 폰트 import 도 호환 위해 유지 — legacy 클래스 graceful)
      */
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;700;900&family=Noto+Sans+KR:wght@300;400;500;700;900&family=Gowun+Batang:wght@400;700&family=Yeon+Sung&family=Nanum+Pen+Script&display=swap');
+
+    /* ── R1 디자인 시스템 토큰 ── */
     :root {
-        --ko-sans: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic",
-                   "맑은 고딕", "Nanum Gothic", sans-serif;
-        --ko-serif: "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕",
-                    serif;
+        /* 폰트 — Serif (heading, 묵직한 한지 인쇄 톤) + Sans (body, 깔끔) */
+        --font-serif: "Noto Serif KR", "Apple SD Gothic Neo",
+                      "Malgun Gothic", "맑은 고딕", serif;
+        --font-sans:  "Noto Sans KR", "Apple SD Gothic Neo",
+                      "Malgun Gothic", "맑은 고딕", sans-serif;
+        /* legacy alias */
+        --ko-sans:  var(--font-sans);
+        --ko-serif: var(--font-serif);
+
+        /* shadow — 도장 offset 대신 soft elevation (3-단계) */
+        --shadow-sm: 0 1px 2px rgba(58,42,31,0.04),
+                     0 1px 3px rgba(58,42,31,0.06);
+        --shadow-md: 0 2px 6px rgba(58,42,31,0.06),
+                     0 4px 12px rgba(58,42,31,0.08);
+        --shadow-lg: 0 4px 12px rgba(58,42,31,0.08),
+                     0 12px 28px rgba(58,42,31,0.10);
+
+        /* border — 검은 굵은 외곽선 대신 미묘한 ink 라인 */
+        --border-1: 1px solid rgba(58,42,31,0.12);
+        --border-2: 1px solid rgba(58,42,31,0.20);
+        --border-strong: 1.5px solid rgba(58,42,31,0.45);
+        --border-accent: 2px solid var(--red-deep);
+
+        /* radius — 22px (cartoonish) → 8~12px (세련) */
+        --r-sm: 8px;
+        --r-md: 10px;
+        --r-lg: 14px;
+
+        /* spacing 표준 */
+        --gap-1: 6px;
+        --gap-2: 12px;
+        --gap-3: 20px;
+        --gap-4: 32px;
     }
     /* ── 전역 fallback 보장 — body/main 어디서든 한국어 렌더 안전 ── */
     html, body, .stApp, [data-testid="stAppViewContainer"] {
@@ -478,26 +507,34 @@ st.markdown(
         font-family: 'Noto Sans KR', sans-serif;
         color: var(--ink);
     }
-    /* 세련된 섹션 구분선 */
+    /* R2 — Heading 위계 (Serif h2/h3, Sans h5) */
+    h1, h2, h3, h4 {
+        font-family: var(--font-serif) !important;
+        font-weight: 700 !important;
+        letter-spacing: -0.3px;
+        color: var(--ink) !important;
+    }
     h5 {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
-        font-size: 15px !important;
+        font-family: var(--font-sans) !important;
+        font-size: 13px !important;
         color: var(--ink-soft) !important;
-        letter-spacing: 0.3px;
-        margin: 18px 0 8px 0 !important;
-        padding-bottom: 6px;
-        border-bottom: 1px solid rgba(58,42,31,0.10);
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        margin: 24px 0 10px 0 !important;
+        padding-bottom: 8px;
+        border-bottom: var(--border-1);
         font-weight: 600 !important;
     }
-    /* ── 폼 위젯 톤 통일 (radio · selectbox · expander · caption) ── */
-    /* 라벨 — 작은 손글씨/세리프 톤 */
+    /* ── 폼 위젯 라벨 — 미니멀 sans ── */
     [data-testid="stWidgetLabel"] p,
     [data-testid="stRadio"] > label,
     [data-testid="stSelectbox"] > label,
     [data-testid="stTextInput"] > label {
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
-        font-size: 13.5px !important;
+        font-family: var(--font-sans) !important;
+        font-size: 12.5px !important;
+        font-weight: 500 !important;
         color: var(--ink-soft) !important;
+        letter-spacing: 0.2px;
         font-weight: 600 !important;
         letter-spacing: 0.2px;
     }
@@ -591,54 +628,61 @@ st.markdown(
         position: relative;
     }
 
-    /* 셀렉트박스 — 크림 카드 + 도장 그림자 */
+    /* R3 — 셀렉트박스 (새 디자인 시스템) */
     [data-testid="stSelectbox"] [data-baseweb="select"] > div {
         background: var(--cream) !important;
-        border: 2px solid var(--ink) !important;
-        border-radius: 12px !important;
-        box-shadow: 2px 2px 0 var(--ink) !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
-        font-size: 14.5px !important;
+        border: var(--border-2) !important;
+        border-radius: var(--r-md) !important;
+        box-shadow: var(--shadow-sm) !important;
+        font-family: var(--font-sans) !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
         color: var(--ink) !important;
         min-height: 40px !important;
-        transition: transform 0.08s;
+        transition: border-color 0.15s, box-shadow 0.15s !important;
     }
-    /* D2 — 톱바 내부 위젯 통일 (selectbox · button · popover 모두 동일 룩) */
+    [data-testid="stSelectbox"] [data-baseweb="select"]:hover > div {
+        border-color: rgba(58,42,31,0.40) !important;
+        box-shadow: var(--shadow-md) !important;
+        background: #FFFEF8 !important;
+        transform: none !important;
+    }
+    /* R3 — 톱바 내부 위젯 — 모두 동일 미니멀 룩 */
     .topbar-tools [data-testid="stSelectbox"] [data-baseweb="select"] > div,
     .topbar-tools [data-testid="stButton"] button,
     .topbar-tools [data-testid="stPopover"] button {
         background: var(--cream) !important;
-        border: 2px solid var(--ink) !important;
-        border-radius: 12px !important;
-        box-shadow: 2px 2px 0 var(--ink) !important;
-        font-family: 'Noto Sans KR', 'Apple SD Gothic Neo',
-                     'Malgun Gothic', sans-serif !important;
+        border: var(--border-2) !important;
+        border-radius: var(--r-md) !important;
+        box-shadow: var(--shadow-sm) !important;
+        font-family: var(--font-sans) !important;
         font-size: 13.5px !important;
-        font-weight: 600 !important;
+        font-weight: 500 !important;
         color: var(--ink) !important;
-        min-height: 42px !important;
-        max-height: 42px !important;
+        min-height: 40px !important;
+        max-height: 40px !important;
         line-height: 1.2 !important;
         padding: 4px 14px !important;
         margin: 0 !important;
-        transition: transform 0.08s, box-shadow 0.08s !important;
+        transition: border-color 0.15s, box-shadow 0.15s, background 0.15s !important;
         text-align: center !important;
+        letter-spacing: -0.1px !important;
     }
     .topbar-tools [data-testid="stButton"] button:hover,
     .topbar-tools [data-testid="stPopover"] button:hover {
-        transform: translate(-1px, -1px) !important;
-        box-shadow: 3px 3px 0 var(--ink) !important;
-        background: #FFF8E5 !important;
+        border-color: rgba(58,42,31,0.40) !important;
+        box-shadow: var(--shadow-md) !important;
+        background: #FFFEF8 !important;
+        transform: none !important;
     }
-    /* 톱바 button: paragraph 가 안에 있을 때도 동일 라이트 톤 */
     .topbar-tools [data-testid="stButton"] button p {
         font-size: 13.5px !important;
-        font-weight: 600 !important;
+        font-weight: 500 !important;
         margin: 0 !important;
         line-height: 1.2 !important;
         color: var(--ink) !important;
+        letter-spacing: -0.1px !important;
     }
-    /* 톱바 selectbox: 화살표·텍스트 정렬 통일 */
     .topbar-tools [data-baseweb="select"] > div > div {
         padding: 0 !important;
         align-items: center !important;
@@ -799,20 +843,23 @@ st.markdown(
         .topbar-logo .topbar-peek { display: none; }
     }
     @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    /* R2 — 브랜드 로고 (한지 인쇄 톤의 묵직한 서체) */
     .topbar-logo .brand {
-        font-family: 'Yeon Sung', 'Black Han Sans', 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
-        font-weight: 400;
-        font-size: 30px;
-        line-height: 1.05;
+        font-family: var(--font-serif);
+        font-weight: 900;
+        font-size: 24px;
+        line-height: 1.1;
         color: var(--ink) !important;
-        letter-spacing: 1px;
+        letter-spacing: -0.5px;
     }
     .topbar-logo .brand-sub {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
-        font-size: 15px;
+        font-family: var(--font-sans);
+        font-size: 11.5px;
+        font-weight: 400;
         color: var(--ink-soft) !important;
-        opacity: 0.8;
-        margin-top: 2px;
+        opacity: 0.75;
+        margin-top: 4px;
+        letter-spacing: 0.2px;
     }
 
     /* 톱바 안 selectbox·버튼 컴팩트화 */
@@ -1009,39 +1056,49 @@ st.markdown(
 
     /* ── 🎮 퀘스트 게임 페이지 ───────────────────────────── */
     /* 사초·연승·정답률 띠 */
+    /* R3 — 통계바 (사초·연승·정답률) — 한지 인장 톤으로 */
     .credit-bar {
-        display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-        background: #FFF7DA;
-        border: 2px solid var(--ink);
-        border-radius: 14px;
-        padding: 10px 18px;
-        margin-bottom: 16px;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
-        font-size: 14.5px;
+        display: flex; flex-wrap: wrap; gap: 16px; align-items: center;
+        background: linear-gradient(180deg, #FBF7F2 0%, #F5F0E5 100%);
+        border: var(--border-2);
+        border-left: var(--border-accent);
+        border-radius: var(--r-md);
+        padding: 14px 22px;
+        margin-bottom: 20px;
+        font-family: var(--font-sans);
+        font-size: 14px;
+        box-shadow: var(--shadow-sm);
     }
-    .credit-bar b { color: var(--red-deep); font-weight: 700; }
+    .credit-bar b {
+        color: var(--ink-soft);
+        font-weight: 500;
+        font-size: 13px;
+        letter-spacing: 0.3px;
+        margin-right: 4px;
+    }
     .credit-bar .credit-sep {
-        color: rgba(58,42,31,0.30);
-        font-size: 16px;
-        font-weight: 400;
+        color: rgba(58,42,31,0.18);
+        font-size: 14px;
+        font-weight: 300;
     }
     .credit-bar .credit-num {
-        font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
-        font-size: 18px;
+        font-family: var(--font-serif);
+        font-size: 19px;
+        font-weight: 700;
         color: var(--ink);
-        margin-left: 4px;
+        margin-left: 6px;
         display: inline-block;
-        /* 매 render 마다 살짝 pop — 변경된 값임을 시각적으로 확인 */
-        animation: credit-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+        letter-spacing: -0.2px;
+        animation: credit-pop 0.5s cubic-bezier(0.34, 1.20, 0.64, 1);
     }
     @keyframes credit-pop {
-        0% { transform: scale(1.5); color: var(--mustard); }
-        60% { transform: scale(0.95); }
+        0% { transform: scale(1.25); color: var(--red-deep); }
         100% { transform: scale(1); color: var(--ink); }
     }
     .credit-bar .credit-best {
-        font-family: 'Nanum Pen Script', 'Apple SD Gothic Neo', 'Malgun Gothic', cursive;
-        color: var(--ink-soft); font-size: 14px;
+        font-family: var(--font-sans);
+        color: var(--ink-soft); font-size: 12.5px;
+        font-weight: 400;
     }
 
     /* 퀘스트 인트로 (문제 없을 때) */
@@ -2754,33 +2811,51 @@ st.markdown(
         50% { transform: rotate(-2deg) translateY(-3px); }
     }
 
-    /* ── 모든 stButton — 도장 클릭 느낌 ─────────────────── */
+    /* R3 — stButton 통일 (도장 offset → soft elevation) */
     .stButton > button {
-        border-radius: 16px !important;
-        border: 2.5px solid var(--ink) !important;
+        border-radius: var(--r-md) !important;
+        border: var(--border-2) !important;
         background: var(--cream) !important;
         color: var(--ink) !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
-        font-weight: 600 !important;
-        font-size: 14.5px !important;
-        box-shadow: 3px 3px 0 var(--ink) !important;
-        transition: transform 0.08s, box-shadow 0.08s, background 0.15s !important;
-        padding: 10px 14px !important;
-        min-height: 56px !important;
-        line-height: 1.45 !important;
+        font-family: var(--font-sans) !important;
+        font-weight: 500 !important;
+        font-size: 14px !important;
+        box-shadow: var(--shadow-sm) !important;
+        transition: border-color 0.15s, box-shadow 0.15s, background 0.15s !important;
+        padding: 12px 18px !important;
+        min-height: 48px !important;
+        line-height: 1.4 !important;
         white-space: normal !important;
+        letter-spacing: -0.1px !important;
     }
     .stButton > button:hover {
-        transform: translate(-1px, -1px) !important;
-        box-shadow: 4px 4px 0 var(--ink) !important;
-        background: #FFF3CF !important;
+        border-color: rgba(58,42,31,0.40) !important;
+        box-shadow: var(--shadow-md) !important;
+        background: #FFFEF8 !important;
+        transform: none !important;
     }
     .stButton > button:active {
-        transform: translate(2px, 2px) !important;
-        box-shadow: 1px 1px 0 var(--ink) !important;
+        background: #F2EBD9 !important;
+        box-shadow: var(--shadow-sm) !important;
+    }
+    /* Primary 버튼 — 단색 강조 (먹 검정) */
+    .stButton > button[kind="primary"],
+    .stButton > button[data-baseweb="button"][kind="primary"] {
+        background: var(--ink) !important;
+        color: var(--cream) !important;
+        border: var(--border-strong) !important;
+    }
+    .stButton > button[kind="primary"]:hover {
+        background: #2D2117 !important;
+        box-shadow: var(--shadow-lg) !important;
     }
     .stDownloadButton > button {
-        background: #FFE7A0 !important;
+        background: var(--ink) !important;
+        color: var(--cream) !important;
+        border: var(--border-strong) !important;
+    }
+    .stDownloadButton > button:hover {
+        background: #2D2117 !important;
     }
 
     /* ── 채팅 메시지 풍선화 ──────────────────────────────── */
