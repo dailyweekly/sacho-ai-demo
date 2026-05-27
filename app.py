@@ -856,20 +856,20 @@ st.markdown(
      * 원본 이미지 가로 비율 1.74:1 (305x175) — height 강제 안 함, 비율 유지.
      */
     .topbar-logo .topbar-peek {
-        flex: 0 0 90px;
+        flex: 0 0 130px;
         opacity: 1;
         pointer-events: none;
         display: flex; align-items: center;
     }
     .topbar-logo .topbar-peek img,
     .topbar-logo .topbar-peek svg {
-        width: 90px !important; height: auto !important;
+        width: 130px !important; height: auto !important;
         display: block;
     }
     @media (max-width: 720px) {
-        .topbar-logo .topbar-peek { flex: 0 0 70px; }
+        .topbar-logo .topbar-peek { flex: 0 0 100px; }
         .topbar-logo .topbar-peek img,
-        .topbar-logo .topbar-peek svg { width: 70px !important; height: auto !important; }
+        .topbar-logo .topbar-peek svg { width: 100px !important; height: auto !important; }
     }
     @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
     /* R2 — 브랜드 로고 (한지 인쇄 톤의 묵직한 서체) */
@@ -5545,7 +5545,7 @@ with bar_cols[0]:
         f'<a href="?home=1" target="_self" class="topbar-logo-link" '
         f'title="첫 화면으로 돌아가기">'
         f'<div class="topbar-logo">'
-        f'<div class="topbar-peek">{char_img("peeking", width=90)}</div>'
+        f'<div class="topbar-peek">{char_img("peeking", width=130)}</div>'
         f'<div class="topbar-text-wrap">'
         f'  <div class="brand">사초(史草) AI</div>'
         f'  <div class="brand-sub">{T["brand_sub"]}</div>'
