@@ -408,7 +408,7 @@ UI_TEXT = {
         "why_3_d": "경주·단양·서울 궁궐 — 지도 핀과 함께, 실제 관광지의 역사 맥락을 그 자리에서.",
         "why_4_t": "환각을 거부한다",
         "why_4_d": "사료에 없는 건 \"확인 불가\". 사실 확인 배지(사료 확인됨·AI 각색·추정)로 신뢰도 표시.",
-        "collection_btn": "본 사료",
+        "collection_btn": "두루마리",
         "collection_title": "사관과 함께 본 두루마리",
         "collection_sub": "지금까지 마주한 사료",
         "collection_count": "건이외다",
