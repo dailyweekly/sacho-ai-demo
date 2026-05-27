@@ -443,29 +443,38 @@ st.markdown(
     /* Streamlit 기본 상단 헤더 (Share/star/pencil/github 툴바)
      * → 우리 앱의 자체 톱바와 중복돼 시각적 공간 낭비.
      * 투명·높이 0·overlay 위치로 본문이 페이지 최상단부터 시작하게 */
-    [data-testid="stHeader"] {
-        background: transparent !important;
+    /* D1 — 상단 여백 완전 제거 (Streamlit 기본 header 약 56px + main top
+     * padding 약 6rem 모두 nuclear)
+     * 1) header 완전 숨김 (display:none — absolute 보다 확실)
+     * 2) main wrapper 모든 padding-top 0
+     * 3) block-container 시작 위치 = 페이지 최상단
+     */
+    header[data-testid="stHeader"],
+    [data-testid="stHeader"],
+    header.stAppHeader,
+    .stAppHeader {
+        display: none !important;
         height: 0 !important;
         min-height: 0 !important;
-        padding: 0 !important;
-        position: absolute !important;  /* 본문 flow 에서 빠짐 */
-        top: 0; right: 0; left: 0;
-        z-index: 999;
-        pointer-events: none;  /* 빈 영역 클릭 비활성 */
+        visibility: hidden !important;
     }
-    [data-testid="stToolbar"] {
-        right: 1rem !important; top: 0.5rem !important;
-        pointer-events: auto;  /* 툴바 버튼만 클릭 가능 */
-    }
-    /* Streamlit 기본 main wrapper 의 top padding 도 함께 제거 */
-    [data-testid="stAppViewContainer"] > .main {
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    [data-testid="stAppViewContainer"] > section,
+    [data-testid="stAppViewContainer"] > .main,
+    section.main, .main, .stMain {
         padding-top: 0 !important;
+        margin-top: 0 !important;
     }
-
-    .main .block-container {
+    .main .block-container,
+    [data-testid="stMain"] .block-container,
+    .stMainBlockContainer,
+    [class*="block-container"] {
         max-width: 1180px;
-        /* 상단 패딩 대폭 축소 — Streamlit 기본 6rem 대비 0.4rem */
-        padding: 0.4rem 1.75rem 1.5rem 1.75rem;
+        padding-top: 0.6rem !important;
+        padding-left: 1.75rem;
+        padding-right: 1.75rem;
+        padding-bottom: 1.5rem;
         font-family: 'Noto Sans KR', sans-serif;
         color: var(--ink);
     }
@@ -584,7 +593,7 @@ st.markdown(
 
     /* 셀렉트박스 — 크림 카드 + 도장 그림자 */
     [data-testid="stSelectbox"] [data-baseweb="select"] > div {
-        background: #FBF7F2 !important;
+        background: var(--cream) !important;
         border: 2px solid var(--ink) !important;
         border-radius: 12px !important;
         box-shadow: 2px 2px 0 var(--ink) !important;
@@ -593,6 +602,46 @@ st.markdown(
         color: var(--ink) !important;
         min-height: 40px !important;
         transition: transform 0.08s;
+    }
+    /* D2 — 톱바 내부 위젯 통일 (selectbox · button · popover 모두 동일 룩) */
+    .topbar-tools [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+    .topbar-tools [data-testid="stButton"] button,
+    .topbar-tools [data-testid="stPopover"] button {
+        background: var(--cream) !important;
+        border: 2px solid var(--ink) !important;
+        border-radius: 12px !important;
+        box-shadow: 2px 2px 0 var(--ink) !important;
+        font-family: 'Noto Sans KR', 'Apple SD Gothic Neo',
+                     'Malgun Gothic', sans-serif !important;
+        font-size: 13.5px !important;
+        font-weight: 600 !important;
+        color: var(--ink) !important;
+        min-height: 42px !important;
+        max-height: 42px !important;
+        line-height: 1.2 !important;
+        padding: 4px 14px !important;
+        margin: 0 !important;
+        transition: transform 0.08s, box-shadow 0.08s !important;
+        text-align: center !important;
+    }
+    .topbar-tools [data-testid="stButton"] button:hover,
+    .topbar-tools [data-testid="stPopover"] button:hover {
+        transform: translate(-1px, -1px) !important;
+        box-shadow: 3px 3px 0 var(--ink) !important;
+        background: #FFF8E5 !important;
+    }
+    /* 톱바 button: paragraph 가 안에 있을 때도 동일 라이트 톤 */
+    .topbar-tools [data-testid="stButton"] button p {
+        font-size: 13.5px !important;
+        font-weight: 600 !important;
+        margin: 0 !important;
+        line-height: 1.2 !important;
+        color: var(--ink) !important;
+    }
+    /* 톱바 selectbox: 화살표·텍스트 정렬 통일 */
+    .topbar-tools [data-baseweb="select"] > div > div {
+        padding: 0 !important;
+        align-items: center !important;
     }
     [data-testid="stSelectbox"] [data-baseweb="select"]:hover > div {
         transform: translate(-1px, -1px);
@@ -961,7 +1010,7 @@ st.markdown(
     /* ── 🎮 퀘스트 게임 페이지 ───────────────────────────── */
     /* 사초·연승·정답률 띠 */
     .credit-bar {
-        display: flex; flex-wrap: wrap; gap: 18px;
+        display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
         background: #FFF7DA;
         border: 2px solid var(--ink);
         border-radius: 14px;
@@ -971,6 +1020,11 @@ st.markdown(
         font-size: 14.5px;
     }
     .credit-bar b { color: var(--red-deep); font-weight: 700; }
+    .credit-bar .credit-sep {
+        color: rgba(58,42,31,0.30);
+        font-size: 16px;
+        font-weight: 400;
+    }
     .credit-bar .credit-num {
         font-family: 'Yeon Sung', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
         font-size: 18px;
@@ -5501,7 +5555,7 @@ with bar_cols[5]:
         st.rerun()
 
 with bar_cols[6]:
-    with st.popover("⚙", use_container_width=True):
+    with st.popover("설정", use_container_width=True):
         # S1 — 사료 인덱스 페이지 진입 (학자·심사용 데이터 신뢰성)
         _is_src = st.session_state.view == "sources"
         if st.button(T["sources_btn"], key="popover_sources_btn",
@@ -5640,7 +5694,7 @@ with bar_cols[6]:
                 st.rerun()
 
 with bar_cols[7]:
-    if st.button("🔄", help=T["reset_label"], use_container_width=True):
+    if st.button("리셋", help=T["reset_label"], use_container_width=True):
         st.session_state.messages = []
         st.session_state.collection = {}
         st.session_state.view = "quest"
@@ -6890,12 +6944,14 @@ def _credit_bar() -> None:
     )
     st.markdown(
         f'<div class="credit-bar">'
-        f'  <span><b>📜 {T["credit_label"]}</b> '
+        f'  <span><b>{T["credit_label"]}</b> '
         f'<span class="credit-num">{st.session_state.credits}</span></span>'
-        f'  <span><b>🔥 {T["streak_label"]}</b> '
+        f'  <span class="credit-sep">·</span>'
+        f'  <span><b>{T["streak_label"]}</b> '
         f'<span class="credit-num">{st.session_state.streak}</span> '
         f'<span class="credit-best">(best {st.session_state.best_streak})</span></span>'
-        f'  <span><b>🎯 {T["accuracy_label"]}</b> '
+        f'  <span class="credit-sep">·</span>'
+        f'  <span><b>{T["accuracy_label"]}</b> '
         f'<span class="credit-num">{accuracy}</span></span>'
         f'</div>',
         unsafe_allow_html=True,
