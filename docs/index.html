@@ -27,6 +27,13 @@
 <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/dailyweekly/sacho-ai-demo/main/assets/icon_apple_180.png">
 <meta name="theme-color" content="#C97064">
 
+<!-- W2 — Streamlit app 백그라운드 warm-up (사용자가 랜딩 읽는 동안 cold start 풀어둠) -->
+<!-- 1. DNS·TLS 미리 연결 (preconnect) — 0~50ms 절약 -->
+<link rel="preconnect" href="https://sacho-ai.streamlit.app" crossorigin>
+<link rel="dns-prefetch" href="https://sacho-ai.streamlit.app">
+<!-- 2. HTML prefetch — Streamlit app 1차 응답 미리 가져옴 (sleep 풀음) -->
+<link rel="prefetch" href="https://sacho-ai.streamlit.app" as="document">
+
 <style>
   :root {
     --beige: #FBF7F2; --cream: #FFFCEF; --paper: #F2EBD9;
@@ -377,5 +384,41 @@
     <a href="https://sacho-ai.streamlit.app">사초 AI 바로가기</a>
   </p>
 </noscript>
+
+<!-- W2 — Streamlit app 능동 warm-up (fetch + keep-alive ping)
+     prefetch link 만으로는 브라우저가 무시할 수 있어 JS 로 강제 fetch.
+     사용자가 랜딩 페이지 본 직후 1초 후 백그라운드 GET → cold start 풀음. -->
+<script>
+(function () {
+  var STREAMLIT_URL = "https://sacho-ai.streamlit.app";
+  // 1초 후 첫 ping — 페이지 자체 렌더 방해 X
+  setTimeout(function () {
+    try {
+      // no-cors: 응답 내용은 못 읽지만 Streamlit 서버는 요청 받음 (sleep 풀림)
+      fetch(STREAMLIT_URL, { mode: "no-cors", credentials: "omit" })
+        .catch(function () {});
+    } catch (e) {}
+  }, 1000);
+  // 사용자가 페이지에 30초 이상 머무르면 2차 ping (긴 체류자 위한 보강)
+  setTimeout(function () {
+    try {
+      fetch(STREAMLIT_URL, { mode: "no-cors", credentials: "omit" })
+        .catch(function () {});
+    } catch (e) {}
+  }, 30000);
+  // "체험" 버튼 클릭 직전에 한 번 더 ping — 즉시 진입 가능성 ↑
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll('a[href*="streamlit.app"]').forEach(function (a) {
+      a.addEventListener("mouseenter", function () {
+        try {
+          fetch(STREAMLIT_URL, { mode: "no-cors", credentials: "omit" })
+            .catch(function () {});
+        } catch (e) {}
+      }, { once: true });
+    });
+  });
+})();
+</script>
+
 </body>
 </html>
