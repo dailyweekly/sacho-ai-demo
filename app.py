@@ -435,8 +435,7 @@ st.markdown(
     .collection-char svg, .collection-char-side svg,
     .collection-empty-char svg,
     .deco-left svg, .deco-right svg,
-    .gate-chars .char-main svg, .gate-chars .char-lock svg,
-    .topbar-logo .logo-svg svg {
+    .gate-chars .char-main svg, .gate-chars .char-lock svg {
         display: block;
         max-width: none;
         height: auto;
@@ -844,35 +843,30 @@ st.markdown(
     }
     .topbar-logo-link:active { transform: translateY(1px); }
     .topbar-logo {
-        display: flex; align-items: center; gap: 12px;
+        display: flex; align-items: center; gap: 14px;
         flex: 1; min-width: 0;
         position: relative;
     }
-    .topbar-logo .logo-svg { animation: bob 4s ease-in-out infinite; }
-    /* 텍스트 wrapper — peek 캐릭터 절대 위치 기준 */
+    /* D8 — .logo-svg 제거됨 (수채화 캐릭터와 톤 불일치) */
     .topbar-logo .topbar-text-wrap {
         display: flex; flex-direction: column;
         flex: 1; min-width: 0;
     }
-    /* 빼꼼 캐릭터 — 로고 우측에서 살짝 고개 내미는 듯 */
+    /* 실제 캐릭터 PNG (peeking) — 텍스트 좌측 */
     .topbar-logo .topbar-peek {
-        flex: 0 0 42px;
-        animation: peek-wobble 6s ease-in-out infinite;
-        margin-left: 4px;
-        opacity: 0.92;
+        flex: 0 0 48px;
+        opacity: 0.95;
         pointer-events: none;
     }
     .topbar-logo .topbar-peek img,
     .topbar-logo .topbar-peek svg {
-        width: 42px !important; height: 42px !important;
+        width: 48px !important; height: 48px !important;
         display: block;
     }
-    @keyframes peek-wobble {
-        0%, 92%, 100% { transform: translateY(2px) rotate(-3deg); }
-        93%, 96% { transform: translateY(-2px) rotate(8deg); }  /* 잠시 깨꼼 */
-    }
     @media (max-width: 720px) {
-        .topbar-logo .topbar-peek { display: none; }
+        .topbar-logo .topbar-peek { flex: 0 0 40px; }
+        .topbar-logo .topbar-peek img,
+        .topbar-logo .topbar-peek svg { width: 40px !important; height: 40px !important; }
     }
     @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
     /* R2 — 브랜드 로고 (한지 인쇄 톤의 묵직한 서체) */
@@ -4402,9 +4396,8 @@ st.markdown(
         .greeting-bubble::before, .greeting-bubble::after { display: none; }
         .topbar { flex-wrap: wrap; gap: 8px; }
         /* 톱바 7컬럼 모바일 잘림 방지 — 폰트·패딩 축소 */
-        .topbar-tools .topbar-logo .brand { font-size: 20px !important; }
+        .topbar-tools .topbar-logo .brand { font-size: 18px !important; }
         .topbar-tools .topbar-logo .brand-sub { display: none; }
-        .topbar-tools .topbar-logo .logo-svg svg { width: 36px !important; height: 36px !important; }
         .topbar-tools [data-baseweb="select"] > div { min-height: 32px !important; font-size: 12.5px !important; }
         .topbar-tools button { padding: 6px 8px !important; font-size: 13px !important; min-height: 32px !important; }
         /* 컬럼 간격 좁힘 */
@@ -5543,17 +5536,17 @@ st.markdown('<div class="topbar-tools">', unsafe_allow_html=True)
 bar_cols = st.columns([2.0, 1.2, 1.0, 1.0, 1.0, 0.85, 0.7, 0.7])
 
 with bar_cols[0]:
-    # 빼꼼 캐릭터 — 로고 우상단에서 살짝 보임 (장난스러움 + 귀여움)
+    # D8 — 좌측 SVG 로고 제거 (수채화 캐릭터와 톤 불일치)
+    # 실제 캐릭터 PNG (peeking 포즈) 만 텍스트 좌측에 배치
     st.markdown(
         f'<a href="?home=1" target="_self" class="topbar-logo-link" '
         f'title="첫 화면으로 돌아가기">'
         f'<div class="topbar-logo">'
-        f'<div class="logo-svg">{LOGO_SVG}</div>'
+        f'<div class="topbar-peek">{char_img("peeking", width=48)}</div>'
         f'<div class="topbar-text-wrap">'
         f'  <div class="brand">사초(史草) AI</div>'
         f'  <div class="brand-sub">{T["brand_sub"]}</div>'
         f'</div>'
-        f'<div class="topbar-peek">{char_img("peeking", width=42)}</div>'
         f'</div>'
         f'</a>',
         unsafe_allow_html=True,
