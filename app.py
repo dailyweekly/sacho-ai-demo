@@ -1669,64 +1669,78 @@ st.markdown(
     }
     .api-key-warn small { opacity: 0.7; }
 
-    /* ── 처음 사용자 onboarding 카드 ── */
+    /* ── D13 onboarding 카드 (미니멀 + 한지 톤) ── */
     .onboarding-card {
-        background: linear-gradient(135deg, #FFFCF0 0%, #FFF6D6 100%);
-        border: 2.5px solid var(--ink);
-        border-radius: 16px;
-        padding: 14px 18px 12px 18px;
-        margin: 0 0 14px 0;
-        box-shadow: 3px 3px 0 var(--ink);
+        background: var(--beige);
+        border: var(--border-2);
+        border-left: var(--border-accent);
+        border-radius: var(--r-md);
+        padding: 20px 22px;
+        margin: 0 0 16px 0;
+        box-shadow: var(--shadow-sm);
     }
     .onboarding-card .onb-head {
-        display: flex; align-items: center; gap: 10px;
-        margin-bottom: 10px;
+        margin-bottom: 14px;
     }
+    /* "처음이오?" 배지 → 작은 sans 라벨로 (둥근 노란 배지 제거) */
     .onboarding-card .onb-badge {
-        background: var(--mustard);
-        color: var(--ink);
-        border: 2px solid var(--ink);
-        border-radius: 999px;
-        padding: 2px 10px;
-        font-family: var(--font-serif);
-        font-size: 13px;
-        letter-spacing: 1px;
-        box-shadow: 1.5px 1.5px 0 var(--ink);
+        display: inline-block;
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--red-deep);
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        margin-bottom: 4px;
     }
     .onboarding-card .onb-head h4 {
         margin: 0; border: none;
         font-family: var(--font-serif);
-        font-size: 16px; color: var(--ink);
+        font-size: 18px; font-weight: 700;
+        color: var(--ink);
+        letter-spacing: -0.3px;
     }
     .onboarding-card .onb-grid {
         display: grid; grid-template-columns: repeat(3, 1fr);
-        gap: 10px; margin-bottom: 10px;
+        gap: 14px; margin-bottom: 14px;
     }
     .onboarding-card .onb-cell {
-        background: #FFFDF6;
-        border: 1.5px dashed rgba(58,42,31,0.30);
-        border-radius: 10px;
-        padding: 10px 12px;
-        font-family: var(--font-serif);
+        background: transparent;
+        border: none;
+        border-top: var(--border-1);
+        border-radius: 0;
+        padding: 12px 0 0 0;
     }
-    .onboarding-card .onb-cell .onb-icon { font-size: 22px; margin-bottom: 2px; }
-    .onboarding-card .onb-cell b { font-size: 14px; color: var(--red-deep); }
-    .onboarding-card .onb-cell p {
-        margin: 4px 0 0 0;
-        font-size: 12px; line-height: 1.5;
+    .onboarding-card .onb-cell .onb-icon {
+        display: none;  /* 이모지 픽토 제거 — 미니멀 */
+    }
+    .onboarding-card .onb-cell b {
+        font-family: var(--font-serif);
+        font-size: 14px;
+        font-weight: 700;
         color: var(--ink);
+        display: block;
+        margin-bottom: 4px;
+    }
+    .onboarding-card .onb-cell p {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: 12.5px; line-height: 1.55;
+        color: var(--ink-soft);
     }
     .onboarding-card .onb-rec {
-        background: #FFF7DA;
-        border-left: 4px solid var(--mustard);
-        border-radius: 4px 10px 10px 4px;
-        padding: 8px 14px;
-        font-family: var(--font-serif);
+        background: transparent;
+        border-left: 2px solid var(--red-deep);
+        border-radius: 0;
+        padding: 6px 0 6px 14px;
+        font-family: var(--font-sans);
         font-size: 13px;
+        font-weight: 500;
         color: var(--ink);
     }
     @media (max-width: 720px) {
-        .onboarding-card .onb-grid { grid-template-columns: 1fr; }
+        .onboarding-card { padding: 16px 18px; }
+        .onboarding-card .onb-grid { grid-template-columns: 1fr; gap: 0; }
         .landing-map-head { flex-direction: column; align-items: flex-start; }
     }
     .map-legend {
@@ -6345,46 +6359,43 @@ def render_landing_map() -> None:
     user_loc = st.session_state.user_geo
     # landing_map_collapsed / landing_map_expanded 는 init_state 에서 초기화됨
 
-    # 헤더 + 위치 요청 (한 줄, 명확히 노출) — 우측에 접기/크게보기 토글 2개
+    # D13 — 헤더 깔끔하게 (이모지 제거, 미니멀 타이포)
     user_loc_status = (
-        f'✅ {user_loc[0]:.4f}, {user_loc[1]:.4f}' if user_loc else '미설정'
+        f'{user_loc[0]:.4f}, {user_loc[1]:.4f}' if user_loc else '미설정'
     )
     head_col_l, head_col_m, head_col_r = st.columns([5, 1, 1])
     with head_col_l:
         st.markdown(
             '<div class="landing-map-head">'
             '  <div>'
-            '    <h5 style="margin:0;border:none;">'
-            '      🗺 어디서 놀까요? — <span style="color:#A8554A;font-weight:700;">'
-            f'      게임 장소 {len(valid)}곳</span>'
+            '    <h5 style="margin:0;border:none;text-transform:none;">'
+            f'      장소 둘러보기 · <span style="color:var(--red-deep);font-weight:700;">{len(valid)}곳</span>'
             '    </h5>'
             '    <span class="landing-map-sub">'
-            '      핀을 누르면 장소 안내, 모드를 골라 시작하시면 됩니다'
+            '      핀을 누르면 장소 안내, 모드를 골라 시작하세요'
             '    </span>'
             '  </div>'
             '  <div class="landing-map-geo">'
-            f'    <span class="geo-status">📍 내 위치: <b>{user_loc_status}</b></span>'
+            f'    <span class="geo-status">내 위치 · <b>{user_loc_status}</b></span>'
             '  </div>'
             '</div>',
             unsafe_allow_html=True,
         )
     with head_col_m:
-        # 크게 보기 토글 — 지도 height 340 → 720, 줌·팬 여유
         expand_label = (
-            "🔍 보통" if st.session_state.landing_map_expanded else "🔍 크게"
+            "보통" if st.session_state.landing_map_expanded else "크게"
         )
         if st.button(expand_label, key="landing_map_expand_toggle",
                      use_container_width=True,
                      help="지도를 크게 펼쳐 자유롭게 줌·이동"):
             st.session_state.landing_map_expanded = \
                 not st.session_state.landing_map_expanded
-            # 크게 보기로 전환하면 접힘은 해제
             if st.session_state.landing_map_expanded:
                 st.session_state.landing_map_collapsed = False
             st.rerun()
     with head_col_r:
         toggle_label = (
-            "🗺 펼치기" if st.session_state.landing_map_collapsed else "🗺 접기"
+            "펼치기" if st.session_state.landing_map_collapsed else "접기"
         )
         if st.button(toggle_label, key="landing_map_toggle",
                      use_container_width=True,
@@ -6394,11 +6405,9 @@ def render_landing_map() -> None:
             st.rerun()
 
     if st.session_state.landing_map_collapsed:
-        # 접힘 — 얇은 안내 바만 표시 (folium 로딩 스킵 → 가벼움)
         st.markdown(
             '<div class="landing-map-collapsed-hint">'
-            '  🗺 지도 접힘 — 우측 "펼치기"를 누르면 다시 표시. '
-            '  바로 아래 모드 선택으로 시작하실 수 있소이다.'
+            '  지도 접힘 — 우측 "펼치기"로 다시 보기'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -7903,8 +7912,8 @@ def render_quest_page() -> None:
             st.markdown(
                 f'<div class="onboarding-card">'
                 f'  <div class="onb-head">'
-                f'    <span class="onb-badge">처음이오?</span>'
-                f'    <h4>3가지만 알면 끝나오 ⤵</h4>'
+                f'    <span class="onb-badge">처음 이용 안내</span>'
+                f'    <h4>이 세 가지만 알면 됩니다</h4>'
                 f'  </div>'
                 f'  <div class="onb-grid">'
                 f'    <div class="onb-cell">'
@@ -7925,7 +7934,7 @@ def render_quest_page() -> None:
                 f'    </div>'
                 f'  </div>'
                 f'  <div class="onb-rec">'
-                f'    💡 <b>처음이라면 추천 →</b> 정동·덕수궁 7단서 (★★, 35분)'
+                f'    <b>처음이라면</b> &nbsp;정동·덕수궁 7단서 (★★, 35분)'
                 f'  </div>'
                 f'</div>',
                 unsafe_allow_html=True,
