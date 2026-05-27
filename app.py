@@ -852,21 +852,24 @@ st.markdown(
         display: flex; flex-direction: column;
         flex: 1; min-width: 0;
     }
-    /* 실제 캐릭터 PNG (peeking) — 텍스트 좌측 */
+    /* 실제 캐릭터 PNG (peeking) — 텍스트 좌측
+     * 원본 이미지 가로 비율 1.74:1 (305x175) — height 강제 안 함, 비율 유지.
+     */
     .topbar-logo .topbar-peek {
-        flex: 0 0 48px;
-        opacity: 0.95;
+        flex: 0 0 90px;
+        opacity: 1;
         pointer-events: none;
+        display: flex; align-items: center;
     }
     .topbar-logo .topbar-peek img,
     .topbar-logo .topbar-peek svg {
-        width: 48px !important; height: 48px !important;
+        width: 90px !important; height: auto !important;
         display: block;
     }
     @media (max-width: 720px) {
-        .topbar-logo .topbar-peek { flex: 0 0 40px; }
+        .topbar-logo .topbar-peek { flex: 0 0 70px; }
         .topbar-logo .topbar-peek img,
-        .topbar-logo .topbar-peek svg { width: 40px !important; height: 40px !important; }
+        .topbar-logo .topbar-peek svg { width: 70px !important; height: auto !important; }
     }
     @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
     /* R2 — 브랜드 로고 (한지 인쇄 톤의 묵직한 서체) */
@@ -5542,7 +5545,7 @@ with bar_cols[0]:
         f'<a href="?home=1" target="_self" class="topbar-logo-link" '
         f'title="첫 화면으로 돌아가기">'
         f'<div class="topbar-logo">'
-        f'<div class="topbar-peek">{char_img("peeking", width=48)}</div>'
+        f'<div class="topbar-peek">{char_img("peeking", width=90)}</div>'
         f'<div class="topbar-text-wrap">'
         f'  <div class="brand">사초(史草) AI</div>'
         f'  <div class="brand-sub">{T["brand_sub"]}</div>'
