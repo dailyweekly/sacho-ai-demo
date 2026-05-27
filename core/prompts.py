@@ -371,6 +371,12 @@ UI_TEXT = {
         "offline_chat_blocked": "📡 오프라인 모드에서는 자유 채팅을 쓸 수 없소이다. 코스 퀴즈만 가능 — 온라인 복귀 후 다시 청해 주오.",
         "offline_auto_toast":  "🌐 사관실 연결이 불안정하오. 오프라인 모드로 잠시 옮기시겠소? (⚙ → 오프라인 모드)",
         "offline_badge":       "📡 오프라인",
+        # ── Q4 잔존 한국어 정리 ──
+        "popover_sources_h":   "📚 공공데이터 출처 9종",
+        "popover_diff_h":      "⚔ 범용 AI 대비 차별성",
+        "share_export_h":      "📤 결과 공유 / 캡처용 텍스트",
+        "geo_lib_missing":     "📍 위치 라이브러리 미설치 — requirements 재배포 필요",
+        "nearby_no_card":      "근처 사료를 찾지 못했소이다.",
 
         "placeholder": "예) 광해군은 왜 폐위되었소? · 케데헌 무대는?",
         "evidence_header": "📜 사료 두루마리",
@@ -577,6 +583,11 @@ UI_TEXT = {
         "offline_chat_blocked": "📡 Free chat is disabled in offline mode. Course quizzes still work — return online for chat.",
         "offline_auto_toast":  "🌐 Sagwan's room is unstable. Switch to offline mode? (⚙ → Offline)",
         "offline_badge":       "📡 Offline",
+        "popover_sources_h":   "📚 Public data sources (9 types)",
+        "popover_diff_h":      "⚔ Differences vs. generic AI",
+        "share_export_h":      "📤 Share / capture text",
+        "geo_lib_missing":     "📍 Geolocation library missing — please redeploy requirements",
+        "nearby_no_card":      "Couldn't find a nearby source.",
 
         "placeholder": "e.g., Why was King Gwanghae deposed?",
         "evidence_header": "📜 Source Scrolls",
@@ -783,6 +794,11 @@ UI_TEXT = {
         "offline_chat_blocked": "📡 オフラインモードでは自由チャットを使えませぬ。コースクイズのみ可 — オンライン復帰後に。",
         "offline_auto_toast":  "🌐 史官室との接続が不安定。オフラインモードへ? (⚙ → オフライン)",
         "offline_badge":       "📡 オフライン",
+        "popover_sources_h":   "📚 公共データ出典 9種",
+        "popover_diff_h":      "⚔ 汎用 AI との違い",
+        "share_export_h":      "📤 結果共有 / キャプチャ用テキスト",
+        "geo_lib_missing":     "📍 位置ライブラリ未導入 — requirements 再デプロイが必要",
+        "nearby_no_card":      "近くの史料が見つかりませぬ。",
 
         "placeholder": "例) 光海君はなぜ廃位されたのか?",
         "evidence_header": "📜 史料の巻物",
@@ -989,6 +1005,11 @@ UI_TEXT = {
         "offline_chat_blocked": "📡 离线模式下不可自由聊天。课程题目仍可用 — 回到在线后再来。",
         "offline_auto_toast":  "🌐 史官室连接不稳。是否切换到离线模式? (⚙ → 离线)",
         "offline_badge":       "📡 离线",
+        "popover_sources_h":   "📚 公共数据来源 9 种",
+        "popover_diff_h":      "⚔ 与通用 AI 的差异",
+        "share_export_h":      "📤 分享 / 截图用文本",
+        "geo_lib_missing":     "📍 位置库未安装 — 需重新部署 requirements",
+        "nearby_no_card":      "附近未找到史料。",
 
         "placeholder": "例) 光海君为何被废?",
         "evidence_header": "📜 史料卷子",

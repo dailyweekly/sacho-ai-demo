@@ -1358,28 +1358,7 @@ st.markdown(
         .time-hint-pill { font-size: 10.5px; padding: 2px 8px; }
     }
 
-    /* 결과 패널 우측의 "빠른 다음" 버튼 — outline 스타일 */
-    [data-testid="stButton"] button[kind="secondary"]:has(div:contains("⏭")),
-    button[kind="secondary"]:has(div:contains("⏭")) {
-        /* :has 미지원 폴백 — Streamlit 키 기반 직접 셀렉터로 덮음 */
-    }
-    button[data-testid="baseButton-secondary"][aria-label*="quest_next_quick"],
-    [data-testid="stButton"] button[key="quest_next_quick"] {
-        background: #FFFCEF !important;
-        border: 2px dashed var(--ink-soft) !important;
-        color: var(--ink) !important;
-        font-size: 13px !important;
-        padding: 6px 10px !important;
-        min-height: 32px !important;
-        box-shadow: none !important;
-        font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif !important;
-        font-weight: 600 !important;
-    }
-    button[data-testid="baseButton-secondary"][aria-label*="quest_next_quick"]:hover,
-    [data-testid="stButton"] button[key="quest_next_quick"]:hover {
-        background: #FFE9A6 !important;
-        border-color: var(--ink) !important;
-    }
+    /* (이전 "빠른 다음" 버튼 CSS 제거 — U5 에서 위젯 자체를 정리함) */
 
     /* 랜딩 지도 접힘 안내 바 */
     .landing-map-collapsed-hint {
@@ -5552,9 +5531,9 @@ with bar_cols[6]:
             _corpus_n_pop = len(load_corpus())
         except Exception:
             _corpus_n_pop = 0
-        with st.expander("📚 공공데이터 출처 9종", expanded=False):
+        with st.expander(T["popover_sources_h"], expanded=False):
             st.markdown(_data_sources_html(), unsafe_allow_html=True)
-        with st.expander("⚔ 범용 AI 대비 차별성", expanded=False):
+        with st.expander(T["popover_diff_h"], expanded=False):
             st.markdown(_diff_matrix_html(_corpus_n_pop),
                         unsafe_allow_html=True)
         st.markdown("---")
@@ -6087,7 +6066,7 @@ def render_landing_map() -> None:
                 )
                 st.rerun()
         except ImportError:
-            st.info("위치 라이브러리 미설치 — requirements 재배포 필요.")
+            st.info(T["geo_lib_missing"])
 
     try:
         import folium
@@ -7283,7 +7262,7 @@ def render_quest_page() -> None:
             f"https://sacho-ai.streamlit.app\n"
             f"#사초AI #한국사 #문체부AI공모전"
         )
-        with st.expander("📤 결과 공유 / 캡처용 텍스트", expanded=False):
+        with st.expander(T["share_export_h"], expanded=False):
             st.code(share_text, language=None)
             st.download_button(
                 "📄 결과 텍스트 저장 (.txt)",
@@ -7619,7 +7598,7 @@ def render_quest_page() -> None:
                 from streamlit_geolocation import streamlit_geolocation
                 loc = streamlit_geolocation()
             except Exception:
-                st.error("위치 라이브러리 로드 실패. requirements 확인 필요.")
+                st.error(T["geo_lib_missing"])
                 return
 
             if loc and loc.get("latitude") is not None:
@@ -7676,7 +7655,7 @@ def render_quest_page() -> None:
                     if picked is None and cards_to_show:
                         picked = cards_to_show[0][0]
                     if picked is None:
-                        st.error("근처 사료를 찾지 못했소이다.")
+                        st.error(T["nearby_no_card"])
                         return
                     _generate_with_card(picked)
                     st.rerun()
