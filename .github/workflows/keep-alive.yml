@@ -25,7 +25,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
+          # cache: 'pip' 옵션 제거 — requirements.txt 찾으려다 실패하던 원인.
+          # 이 워크플로우는 앱 코드를 쓰지 않고 Playwright 만 직접 설치하므로
+          # checkout 도, pip 캐시도 필요 없음.
 
       - name: Install Playwright
         run: |
