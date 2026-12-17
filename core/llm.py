@@ -1,6 +1,6 @@
 """Claude API 호출 래퍼.
 
-- 모델: 기본 claude-opus-5-5. 환경변수(또는 Streamlit Secrets) ANTHROPIC_MODEL 로 교체
+- 모델: 기본 claude-haiku-5-5 (비용 우선). 환경변수(또는 Streamlit Secrets) ANTHROPIC_MODEL 로 교체
 - 채팅: 스트리밍 / 퀴즈: JSON 스키마로 형식을 고정한 구조화 출력
 - API 키는 환경변수 ANTHROPIC_API_KEY 또는 .env에서 로드
 - 일시적 네트워크/Rate Limit 오류 재시도는 SDK(max_retries)가 담당
@@ -18,7 +18,7 @@ from core.prompts import get_system_prompt
 from core.rag import SourceCard
 
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-haiku-5-5"
 DEFAULT_EFFORT = "low"            # 짧은 해설·출제라 낮은 단계로 충분 (속도·비용)
 CHAT_MAX_TOKENS = 4000            # 모델의 사고 토큰도 이 한도에 포함된다
 QUIZ_MAX_TOKENS = 6000
