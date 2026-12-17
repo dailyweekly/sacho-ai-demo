@@ -176,7 +176,7 @@ except Exception as _flush_err:
 # 한계: KakaoTalk 등 JS 미실행 크롤러는 미적용
 # ─────────────────────────────────────────────────────────────
 _OG_TITLE = "사초(史草) AI — 한국사 사료 검증형 퀴즈 게임"
-_OG_DESC = "한국사 1차 사료 + AI 무한 출제 · 한·영·일·중 동시 지원 · 문체부 AI 공모전"
+_OG_DESC = "한국사 1차 사료 퀴즈 무료 · AI 사관 대화 · 한·영·일·중 동시 지원 · 문체부 AI 공모전"
 _OG_URL = "https://sacho-ai.streamlit.app"
 _GH_RAW = "https://raw.githubusercontent.com/dailyweekly/sacho-ai-demo/main"
 _OG_IMAGE = f"{_GH_RAW}/assets/og_share.png"
@@ -4677,6 +4677,28 @@ st.markdown(
         color: var(--ink);
         word-break: keep-all;
     }
+    /* 입장 화면 — 무료 시작 버튼 아래 한 줄 안내 */
+    .gate-free-note {
+        text-align: center;
+        font-family: var(--font-sans);
+        font-size: 12.5px; line-height: 1.5;
+        color: #6B5440;
+        margin: 4px 0 14px;
+        word-break: keep-all;
+    }
+    /* 무료 시작 버튼 — 입장 화면의 주 버튼이라 눈에 띄게 */
+    div.st-key-gate_trial_btn button[kind="primary"] {
+        background: linear-gradient(135deg, #FFE9A6 0%, #FFD55A 100%) !important;
+        color: #3A2A1F !important;
+        border: 2.5px solid #3A2A1F !important;
+        box-shadow: 3px 3px 0 #3A2A1F !important;
+        min-height: 52px;
+    }
+    div.st-key-gate_trial_btn button[kind="primary"] p { font-size: 17px !important; font-weight: 800 !important; }
+    div.st-key-gate_trial_btn button[kind="primary"]:hover {
+        transform: translate(-1px, -1px);
+        box-shadow: 4px 4px 0 #3A2A1F !important;
+    }
     /* 응답 비용 표시 — 카드 아래 테두리에 닿지 않게 */
     .meta-row { margin-bottom: 20px; }
 
@@ -4918,13 +4940,10 @@ def _persist_save_now() -> None:
       - 컬렉션 변경 (정답으로 사료 추가될 때)
       - 프로파일 변경 직후 (1회 강제)
 
-    current_profile 미설정 또는 _trial_mode (체험) 시 no-op.
+    current_profile 미설정 시 no-op. (무료 이용자도 저장한다)
     """
     nick = st.session_state.get("current_profile")
     if not nick:
-        return
-    # X1 — 체험 모드는 저장 안 함 (게스트 진행은 휘발성)
-    if st.session_state.get("_trial_mode", False):
         return
     try:
         _snap = dict(st.session_state)
@@ -4948,12 +4967,19 @@ T = UI_TEXT[st.session_state.language]
 
 
 # ─────────────────────────────────────────────────────────────
-# 체험(비밀번호 없이 입장) AI 사용 제한
-# 퀴즈 출제와 대화를 합쳐 1인당(브라우저 기준) TRIAL_AI_LIMIT 회.
-# 다 쓰면 퀴즈는 AI 없는 기본 문제로 이어지고, 대화는 막는다.
-# 비밀번호로 들어온 사용자에게는 적용하지 않는다.
+# 무료 이용(비밀번호 없이 입장)
+# 퀴즈는 언제나 AI 없이 사료 데이터로 만든다 (비용 0).
+# AI 사관 대화만 1인당(브라우저 기준) TRIAL_AI_LIMIT 회 — 다 쓰면 질문과
+# 가까운 사료를 찾아 보여 준다 (AI 호출 없음).
+# 사이트 전체로도 하루 SITE_AI_DAILY_LIMIT 회를 넘지 않는다 (요금 안전장치).
+# 비밀번호로 들어온 사용자(운영자·심사)에게는 적용하지 않는다.
 # ─────────────────────────────────────────────────────────────
 TRIAL_AI_LIMIT = 5
+# 운영자가 Secrets(환경변수) SITE_AI_DAILY_LIMIT 로 바꿀 수 있다
+try:
+    SITE_AI_DAILY_LIMIT = int(os.getenv("SITE_AI_DAILY_LIMIT", "1000"))
+except ValueError:
+    SITE_AI_DAILY_LIMIT = 1000
 _trial_slot = None  # 남은 횟수 안내 자리 — 톱바 아래에서 만든다
 
 
@@ -4992,6 +5018,27 @@ def _trial_count() -> None:
         _set_trial_used(st.session_state._trial_used)
     except Exception as _e:
         print(f"[trial] write failed: {_e}", file=sys.stderr)
+
+
+@st.cache_resource
+def _site_ai_counter() -> dict:
+    """모든 접속자가 함께 쓰는 하루 AI 대화 수 (서버가 다시 시작하면 0부터)."""
+    import threading
+    return {"day": "", "n": 0, "lock": threading.Lock()}
+
+
+def _site_ai_take() -> bool:
+    """사이트 하루 상한 안이면 1회 차감하고 True."""
+    from datetime import timedelta as _td, timezone as _tz
+    c = _site_ai_counter()
+    today = (datetime.now(_tz.utc) + _td(hours=9)).strftime("%Y-%m-%d")  # 한국 날짜
+    with c["lock"]:
+        if c["day"] != today:
+            c["day"], c["n"] = today, 0
+        if c["n"] >= SITE_AI_DAILY_LIMIT:
+            return False
+        c["n"] += 1
+        return True
 
 
 def _trial_note() -> None:
@@ -5134,7 +5181,7 @@ def _diff_matrix_html(corpus_n: int) -> str:
         '<td><b>갈리는 사안 양측 견해</b></td></tr>'
         '<tr><td><b>현장 위치 게임</b></td>'
         '<td>없음</td><td>수동 청취</td><td>있음</td>'
-        '<td><b>GPS + 도보 권역 코스 8종</b></td></tr>'
+        f'<td><b>GPS + 도보 권역 코스 {len(COURSES)}종</b></td></tr>'
         '<tr><td><b>한국사 사전 큐레이션</b></td>'
         '<td>일반 웹</td><td>관광지 중심</td><td>없음</td>'
         f'<td><b>{corpus_n}건 사료·콘텐츠 카드</b></td></tr>'
@@ -5143,7 +5190,7 @@ def _diff_matrix_html(corpus_n: int) -> str:
         '<td><b>한·영·일·중 동시 + 학설 라벨 번역</b></td></tr>'
         '</tbody></table>'
         '<div class="sources-note">'
-        '  <b>핵심</b>: 검증된 도시 탐험 게임 모델 × 한국사 사료 검증 × AI 무한 출제. '
+        '  <b>핵심</b>: 검증된 도시 탐험 게임 모델 × 한국사 사료 검증 × AI 사관 대화. '
         '  한국형 위치기반 학습 게임 시장의 첫 사료 검증형 솔루션.'
         '</div>'
         '</div>'
@@ -5157,16 +5204,16 @@ _GATE_I18N: dict[str, dict] = {
         "brand_place": "🏯 사관실 · 종로",
         "date_fmt": "%Y년 %m월 %d일",
         "greetings": [
-            ("어어… <b>누구세요…?</b>",
-             "사관 두루마리에 들려면 <b>대문</b>에 암호를 살짝 속삭여 주시구려."),
+            ("어어… <b>손님이시오?</b>",
+             "어서 오시구려. 대문의 <b>무료로 시작하기</b>를 누르시면 되오."),
             ("음… <b>낯이 익은 듯도 한데…</b>",
-             "기억이 가물가물하오. 어쨌든 대문에 암호 한 자 적어 주시오."),
+             "다시 오셨소? 같은 닉네임으로 들어오시면 하던 데서 이어 가오."),
             ("어허, <b>드디어 깨우셨소.</b>",
-             "곤히 자던 사관이외다… 대문 안에 암호를 적어 주시오."),
+             "곤히 자던 사관이외다… 대문은 열려 있으니 들어오시오."),
             ("실은 말이오, <b>이 두루마리…</b>",
-             "잘못된 손에 들어가면 큰일이오. 대문에 암호를 적어 주오."),
-            ("어어, <b>관계자시오?</b>",
-             "사초는 함부로 펼 수 없는 것이외다. 대문에 암호를 적어 주시오."),
+             "한국사 사료가 그득하오. 퀴즈는 얼마든지 무료이외다."),
+            ("어어, <b>처음 오셨소?</b>",
+             "닉네임만 정하면 시작이오. AI 사관과의 대화도 다섯 번은 무료이외다."),
         ],
         "error_lines": [
             None,
@@ -5182,22 +5229,23 @@ _GATE_I18N: dict[str, dict] = {
              "사관실 문은 닫겠소이다. 진정한 관계자께만 열리는 문이외다."),
         ],
         "door_title": "🏯 사관실 대문",
-        "door_sub": "암호를 속삭여 주오",
-        "submit_first": "🗝 들여 보내 주시오",
+        "door_sub": "닉네임만 정하면 바로 시작",
+        "submit_first": "🗝 운영자 입장",
+        "pw_ph": "운영자·심사용 비밀번호",
         "submit_retry": "🗝 다시 한 번",
-        "trial_btn":   "🎁 체험하기 (비번 없이 · AI 5회)",
-        "trial_hint":  "비밀번호 없이 사관실 한 바퀴 — 진행은 저장되지 않소이다",
+        "trial_btn":   "🎁 무료로 시작하기",
+        "trial_hint":  "퀴즈 무제한 무료 · AI 대화 5회 무료 · 진행은 이 브라우저에 저장",
         "door_err_text": "어어… 그 암호가 아닌 듯하오…",
         "stamp_words": ["한 번 더", "위험", "출입 금지"],
-        "bubble_hint": "(Whisper the password at the door)",
+        "bubble_hint": "(Free to play — press “Start for free”)",
         "teaser": [
-            "🎮 매번 새 문제",
+            "🎁 퀴즈 무료",
             "🗺 도보 코스 {course_n}종",
             "🔍 사료 {corpus_n}건 검증",
             "⚖ 학설 양면",
         ],
         "info_expander": "✨ 사초 AI는 무엇이오? — 가치·노는 법·데이터·차별성 한꺼번에",
-        "foot_jade": "관계자 외 출입 금지",
+        "foot_jade": "누구나 환영",
         "foot_tag": "Office of the Records · 사초 AI · v2",
     },
     "en": {
@@ -5205,16 +5253,16 @@ _GATE_I18N: dict[str, dict] = {
         "brand_place": "🏯 Sagwan Office · Jongno, Seoul",
         "date_fmt": "%b %d, %Y",
         "greetings": [
-            ("Oh… <b>who's there…?</b>",
-             "To unroll the scroll, whisper the password into the <b>gate</b> on the right."),
+            ("Oh… <b>a visitor?</b>",
+             "Welcome! Press <b>Start for free</b> at the gate."),
             ("Hmm… <b>have we met before?</b>",
-             "My memory's fuzzy. Either way — kindly enter the password on the right."),
+             "Welcome back. Use the same nickname to pick up where you left off."),
             ("Ah, you've <b>finally woken me up.</b>",
-             "This Sagwan was deep asleep… please enter the password on the right."),
+             "This Sagwan was deep asleep… the gate is open, come on in."),
             ("Truth is, <b>this scroll…</b>",
-             "It mustn't fall into wrong hands. Please enter the password."),
-            ("Are you, perhaps, <b>a staff member?</b>",
-             "The chronicles aren't for everyone. Please enter the password."),
+             "It holds a trove of Korean historical records. Quizzes are free, as many as you like."),
+            ("Oh, <b>first time here?</b>",
+             "Just pick a nickname to start. Your first five chats with the AI Sagwan are free too."),
         ],
         "error_lines": [
             None,
@@ -5230,22 +5278,23 @@ _GATE_I18N: dict[str, dict] = {
              "This Sagwan's door is closing. Only true members may pass."),
         ],
         "door_title": "🏯 The Sagwan Gate",
-        "door_sub": "Whisper the password",
-        "submit_first": "🗝 Open the gate",
+        "door_sub": "Just pick a nickname",
+        "submit_first": "🗝 Staff sign-in",
+        "pw_ph": "Staff / reviewer password",
         "submit_retry": "🗝 Try again",
-        "trial_btn":   "🎁 Try it (no password · 5 AI uses)",
-        "trial_hint":  "Walk through without a password — progress won't be saved",
+        "trial_btn":   "🎁 Start for free",
+        "trial_hint":  "Unlimited free quizzes · 5 free AI chats · progress saved in this browser",
         "door_err_text": "Hm… that doesn't seem to be the password…",
         "stamp_words": ["one more", "warning", "denied"],
         "bubble_hint": "(사관 speaks in Korean — you're welcome →)",
         "teaser": [
-            "🎮 Fresh question each time",
+            "🎁 Free quizzes",
             "🗺 {course_n} walking courses",
             "🔍 {corpus_n} verified records",
             "⚖ Multiple scholarly views",
         ],
         "info_expander": "✨ What is Sacho AI? — value · how to play · data · differentiators",
-        "foot_jade": "Staff only",
+        "foot_jade": "All welcome",
         "foot_tag": "Office of the Records · Sacho AI · v2",
     },
     "ja": {
@@ -5253,16 +5302,16 @@ _GATE_I18N: dict[str, dict] = {
         "brand_place": "🏯 史官室 · 鍾路",
         "date_fmt": "%Y年 %m月 %d日",
         "greetings": [
-            ("おや… <b>どちらさまで…?</b>",
-             "巻物を見るには、右の<b>大門</b>で合言葉をささやいてくだされ。"),
+            ("おや… <b>お客人かな?</b>",
+             "ようこそ。大門の<b>無料で始める</b>を押してくだされ。"),
             ("はて… <b>見覚えがあるような…</b>",
-             "記憶が曖昧でしてな。とにかく右の門に合言葉を。"),
+             "またお越しか。同じニックネームで入れば続きから遊べまする。"),
             ("おお、<b>ようやく起こされたか。</b>",
-             "ぐっすり寝ていた史官でござる。右の門に合言葉を。"),
+             "ぐっすり寝ていた史官でござる… 門は開いておる、どうぞ。"),
             ("実はな、<b>この巻物…</b>",
-             "誰彼の手に渡ってはなりませぬ。合言葉を。"),
-            ("もしや、<b>関係者の方かな?</b>",
-             "史草はみだりに開けぬもの。右の門に合言葉を。"),
+             "韓国史の史料がぎっしり。クイズは何問でも無料でござる。"),
+            ("もしや、<b>初めてかな?</b>",
+             "ニックネームを決めればすぐ始まる。AI史官との対話も5回までは無料じゃ。"),
         ],
         "error_lines": [
             None,
@@ -5278,22 +5327,23 @@ _GATE_I18N: dict[str, dict] = {
              "史官室の門は閉じまする。真の関係者のみに開く門。"),
         ],
         "door_title": "🏯 史官室の大門",
-        "door_sub": "合言葉をささやいて",
-        "submit_first": "🗝 通させていただきます",
+        "door_sub": "ニックネームを決めるだけ",
+        "submit_first": "🗝 運営者として入る",
+        "pw_ph": "運営者・審査用パスワード",
         "submit_retry": "🗝 もう一度",
-        "trial_btn":   "🎁 お試し (パスワード不要 · AI 5回)",
-        "trial_hint":  "パスワードなしで一周 — 進行は保存されませぬ",
+        "trial_btn":   "🎁 無料で始める",
+        "trial_hint":  "クイズ無制限・AI対話5回無料・進行はこのブラウザに保存",
         "door_err_text": "おや… 合言葉が違うようで…",
         "stamp_words": ["もう一度", "注意", "立入禁止"],
         "bubble_hint": "(史官は韓国語で話します — どうぞ →)",
         "teaser": [
-            "🎮 毎回新しい問題",
+            "🎁 クイズ無料",
             "🗺 徒歩コース{course_n}種",
             "🔍 史料{corpus_n}件検証",
             "⚖ 両論併記",
         ],
         "info_expander": "✨ 史草AIとは? — 価値·遊び方·データ·差別化",
-        "foot_jade": "関係者以外立入禁止",
+        "foot_jade": "どなたでも歓迎",
         "foot_tag": "Office of the Records · 史草AI · v2",
     },
     "zh": {
@@ -5301,16 +5351,16 @@ _GATE_I18N: dict[str, dict] = {
         "brand_place": "🏯 史官室 · 钟路",
         "date_fmt": "%Y年%m月%d日",
         "greetings": [
-            ("咦… <b>哪位…?</b>",
-             "要看卷轴,请在右侧<b>大门</b>低声说出口令。"),
+            ("咦… <b>来客了?</b>",
+             "欢迎! 请点大门的<b>免费开始</b>。"),
             ("嗯… <b>看着有些眼熟…</b>",
-             "记忆模糊了。无论如何,请在右侧大门写下口令。"),
+             "又来了? 用同一个昵称进入,可以接着上次玩。"),
             ("啊,<b>终于把我吵醒了。</b>",
-             "睡得正香的史官在下。请在右门输入口令。"),
+             "睡得正香的史官在下… 大门开着,请进。"),
             ("其实呢,<b>这卷轴…</b>",
-             "落入旁人之手可不行。请输入口令。"),
-            ("莫非,<b>是同僚?</b>",
-             "史草不可轻易示人。请在右门输入口令。"),
+             "里面满是韩国史料。测验不限次数,全部免费。"),
+            ("莫非,<b>是第一次来?</b>",
+             "定个昵称就能开始。与 AI 史官对话前 5 次也免费。"),
         ],
         "error_lines": [
             None,
@@ -5326,22 +5376,23 @@ _GATE_I18N: dict[str, dict] = {
              "史官室之门要关了。唯有同僚方可入内。"),
         ],
         "door_title": "🏯 史官室大门",
-        "door_sub": "低声说出口令",
-        "submit_first": "🗝 请进",
+        "door_sub": "定个昵称即可开始",
+        "submit_first": "🗝 运营方入口",
+        "pw_ph": "运营方·评审密码",
         "submit_retry": "🗝 再来一次",
-        "trial_btn":   "🎁 试用 (无需密码 · AI 5 次)",
-        "trial_hint":  "无需密码,体验一圈 — 进度不会保存",
+        "trial_btn":   "🎁 免费开始",
+        "trial_hint":  "测验不限次数 · AI 对话 5 次免费 · 进度保存在此浏览器",
         "door_err_text": "咦… 口令不对呢…",
         "stamp_words": ["再来", "警告", "禁止入内"],
         "bubble_hint": "(史官说韩语 — 欢迎您 →)",
         "teaser": [
-            "🎮 每次新题",
+            "🎁 测验免费",
             "🗺 步行路线{course_n}种",
             "🔍 史料{corpus_n}件验证",
             "⚖ 学说双面",
         ],
         "info_expander": "✨ 何为史草AI? — 价值·玩法·数据·差异化",
-        "foot_jade": "非相关人员止步",
+        "foot_jade": "欢迎光临",
         "foot_tag": "Office of the Records · 史草AI · v2",
     },
 }
@@ -5464,7 +5515,6 @@ def render_password_gate(expected: str) -> None:
             f'  <div class="gate-sparkle s3">✦</div>'
             f'  <div class="gate-chars">'
             f'    <div class="char-main">{char_img("whodat", width=148)}</div>'
-            f'    <div class="char-lock">{LOCK_SVG}</div>'
             f'  </div>'
             f'  <div class="gate-bubble">'
             f'    {line_top}<br>'
@@ -5501,42 +5551,35 @@ def render_password_gate(expected: str) -> None:
             f'    <div class="door-sub">{GI["door_sub"]}</div>',
             unsafe_allow_html=True,
         )
-        with st.form("pw_form", clear_on_submit=True):
-            pw = st.text_input(
-                "password",
-                type="password",
-                label_visibility="collapsed",
-                placeholder="• • • • • •",
-                key="pw_input",
-            )
-            submitted = st.form_submit_button(
-                GI["submit_first"] if attempts == 0 else GI["submit_retry"]
-            )
-        # X1 — 비밀번호 없이 체험 진입 버튼 (TOP1 funnel 마찰 해결)
-        # 클릭 시 게스트 닉네임 + 첫 코스 첫 문제 자동 진입 (저장 X)
+        # 무료 입장 — 비밀번호 없이, 다음 화면에서 닉네임만 정하면 시작
+        # (진행은 그 닉네임으로 이 브라우저에 저장된다)
         if st.button(
-            GI.get("trial_btn", "🎁 체험"),
+            GI.get("trial_btn", "🎁 무료로 시작하기"),
             key="gate_trial_btn",
             use_container_width=True,
-            help=GI.get("trial_hint", ""),
+            type="primary",
         ):
             st.session_state.auth_ok = True
             st.session_state.auth_attempts = 0
             st.session_state.language = glang
             st.session_state._trial_mode = True
-            # 게스트 닉네임 — 시간 기반 unique (저장 X 라 충돌 무관)
-            import time as _t
-            _guest_nick = {
-                "ko": f"손님 #{int(_t.time()) % 10000}",
-                "en": f"Guest #{int(_t.time()) % 10000}",
-                "ja": f"ゲスト #{int(_t.time()) % 10000}",
-                "zh": f"访客 #{int(_t.time()) % 10000}",
-            }.get(glang, f"Guest #{int(_t.time()) % 10000}")
-            st.session_state.current_profile = _guest_nick
-            # 체험은 영속화 안 함 — _trial_mode 플래그로 _persist_save_now 가 skip
             st.session_state.pop("_gate_line_idx", None)
             st.session_state.pop("_gate_quote_idx", None)
             st.rerun()
+        st.markdown(f'<div class="gate-free-note">{GI.get("trial_hint", "")}</div>',
+                    unsafe_allow_html=True)
+        # 운영자·심사용 비밀번호 — AI 사용 횟수 제한이 없다
+        with st.form("pw_form", clear_on_submit=True):
+            pw = st.text_input(
+                "password",
+                type="password",
+                label_visibility="collapsed",
+                placeholder=GI.get("pw_ph", "• • • • • •"),
+                key="pw_input",
+            )
+            submitted = st.form_submit_button(
+                GI["submit_first"] if attempts == 0 else GI["submit_retry"]
+            )
         if attempts > 0:
             sw = GI["stamp_words"]
             stamp_word = (
@@ -5553,16 +5596,16 @@ def render_password_gate(expected: str) -> None:
             # 3회 이상 실패 시 — 데모 신청 안내 (외부 평가자 이탈 방지)
             if attempts >= 3:
                 _gate_help = {
-                    "ko": ("🔑 비밀번호를 모르시오?",
-                           "데모 신청은 heescompany@gmail.com 으로 한 줄 보내 주시오."),
-                    "en": ("🔑 Forgot the password?",
-                           "Request a demo at heescompany@gmail.com — one line is enough."),
-                    "ja": ("🔑 パスワードがお分かりでないか?",
-                           "デモのご依頼は heescompany@gmail.com まで一言。"),
-                    "zh": ("🔑 不知道密码?",
-                           "请向 heescompany@gmail.com 留言申请演示。"),
+                    "ko": ("🔑 비밀번호는 운영자용이오",
+                           "그냥 위의 「무료로 시작하기」를 누르시면 되오."),
+                    "en": ("🔑 The password is for staff only",
+                           "Just press “Start for free” above."),
+                    "ja": ("🔑 パスワードは運営者用でござる",
+                           "上の「無料で始める」を押せば遊べまする。"),
+                    "zh": ("🔑 密码仅供运营方使用",
+                           "直接点上方的「免费开始」即可。"),
                 }
-                _gl = st.session_state.get("gate_lang", "ko")
+                _gl = glang
                 _h_t, _h_d = _gate_help.get(_gl, _gate_help["ko"])
                 st.markdown(
                     f'<div class="gate-demo-help">'
@@ -5608,8 +5651,8 @@ def render_password_gate(expected: str) -> None:
             f'    <div class="gate-why-cell">'
             f'      <div class="why-icon">🎮</div>'
             f'      <div class="why-body">'
-            f'        <b>매번 새 문제</b>'
-            f'        <p>AI가 <b>{_corpus_n}건</b> 사료·콘텐츠에서 매번 다르게 출제. 한 번 풀고 끝 X.</p>'
+            f'        <b>퀴즈는 무료</b>'
+            f'        <p><b>{_corpus_n}건</b> 사료로 만든 문제를 얼마든지. AI 사관과의 대화도 5회 무료.</p>'
             f'      </div>'
             f'    </div>'
             f'    <div class="gate-why-cell">'
@@ -5637,7 +5680,7 @@ def render_password_gate(expected: str) -> None:
             f'  <div class="gate-howto">'
             f'    <b>🎯 노는 법</b>'
             f'    <ol>'
-            f'      <li>대문 통과 → 지도에서 가까운 사적 확인</li>'
+            f'      <li>무료로 시작 → 닉네임 정하기 → 지도에서 가까운 사적 확인</li>'
             f'      <li>코스(정동·경복궁·북촌 등 {_course_n}종) 또는 자유 테마 선택</li>'
             f'      <li>4지선다 + 힌트(-3 사초) → 정답 시 +10~15 사초 (15초 이내 보너스)</li>'
             f'      <li>완주 → 칭호(사관의 으뜸·동무·견습) 획득</li>'
@@ -6276,8 +6319,7 @@ with bar_cols[6]:
                 # 1) 현재 프로파일의 localStorage 데이터만 비움
                 #    (다른 프로파일 + 프로파일 목록은 보존)
                 try:
-                    if not _is_trial():  # 체험 손님은 저장된 기록이 없다
-                        _persist_clear()  # nickname=None → current 프로파일 대상
+                    _persist_clear()  # nickname=None → current 프로파일 대상
                 except Exception:
                     pass
                 # 2) session_state 의 영속화 대상 키 모두 기본값으로
@@ -6322,8 +6364,7 @@ with bar_cols[7]:
         st.session_state._resume_dismissed = False
         # 영속화 — localStorage 도 함께 비움 (안 그러면 새로고침 시 복귀)
         try:
-            if not _is_trial():  # 체험 손님은 저장된 기록이 없다
-                _persist_clear()
+            _persist_clear()
         except Exception:
             pass
         st.rerun()
@@ -7366,10 +7407,9 @@ def render_collection_page() -> None:
                 st.session_state.course_finished = False
                 st.session_state.view = "quest"
                 _reset_question_state()
-                if api_key_present:
-                    _first_card = pick_course_card("jeongdong", 0)
-                    if _first_card is not None:
-                        _generate_with_card(_first_card)
+                _first_card = pick_course_card("jeongdong", 0)
+                if _first_card is not None:
+                    _generate_with_card(_first_card)
                 st.rerun()
         with _cta_r:
             if st.button(
@@ -7701,12 +7741,10 @@ def _generate_with_card(card: SourceCard) -> None:
     except Exception:
         pass
     # 퀴즈 생성 실패 시 friendly 에러 + 재시도 옵션 (E1)
-    # O2 — 오프라인 모드 ON 이면 LLM 우회 (사료 메타로 자동 생성)
-    # 체험 횟수를 다 쓴 경우도 같은 방식으로 AI 없이 출제
-    _is_offline = (st.session_state.get("offline_mode", False)
-                   or _trial_blocked())
-    if not _is_offline:
-        _trial_count()
+    # AI 없이 사료 데이터로 출제 (비용 0):
+    #   무료 이용자(언제나) · 오프라인 모드 · API 키 없음
+    _is_offline = (_is_trial() or not api_key_present
+                   or st.session_state.get("offline_mode", False))
     try:
         with st.spinner(T["quest_thinking"]):
             new_q = generate_question(
@@ -8107,10 +8145,9 @@ def render_quest_page() -> None:
                 st.session_state.course_score = 0
                 st.session_state.course_finished = False
                 _reset_question_state()
-                if api_key_present:
-                    _first = pick_course_card(_next_cid, 0)
-                    if _first is not None:
-                        _generate_with_card(_first)
+                _first = pick_course_card(_next_cid, 0)
+                if _first is not None:
+                    _generate_with_card(_first)
                 st.rerun()
 
         # 3개 옵션 — 같은 코스 재도전 / 다른 코스 / 지도(랜딩)
@@ -8124,12 +8161,11 @@ def render_quest_page() -> None:
                 st.session_state.course_score = 0
                 _reset_question_state()
                 # 자동으로 첫 카드 생성 (사용자 한 번 더 클릭 안 해도 됨)
-                if api_key_present:
-                    first_card = pick_course_card(
-                        st.session_state.course_id, 0
-                    )
-                    if first_card is not None:
-                        _generate_with_card(first_card)
+                first_card = pick_course_card(
+                    st.session_state.course_id, 0
+                )
+                if first_card is not None:
+                    _generate_with_card(first_card)
                 st.rerun()
         with end_m:
             if st.button(T["pick_other_course"],
@@ -8182,8 +8218,7 @@ def render_quest_page() -> None:
 
         # ── P4: 이어서 하기 카드 — 미완료 코스 진행 자동 복구 ──
         # localStorage 로 복원된 진행이 있고, dismiss 안 했으면 노출
-        if (api_key_present
-                and _has_resumable(st.session_state)
+        if (_has_resumable(st.session_state)
                 and not st.session_state.get("_resume_dismissed", False)):
             _r_cid = st.session_state.course_id
             _r_name = _course_options().get(_r_cid, _r_cid)
@@ -8295,10 +8330,9 @@ def render_quest_page() -> None:
                 st.session_state.course_score = 0
                 st.session_state.course_finished = False
                 _reset_question_state()
-                if api_key_present:
-                    _first_card = pick_course_card("jeongdong", 0)
-                    if _first_card is not None:
-                        _generate_with_card(_first_card)
+                _first_card = pick_course_card("jeongdong", 0)
+                if _first_card is not None:
+                    _generate_with_card(_first_card)
                 _persist_save_now()
                 st.rerun()
 
@@ -8383,9 +8417,6 @@ def render_quest_page() -> None:
                 )
                 st.markdown('</div>', unsafe_allow_html=True)
                 if random_clicked:
-                    if not api_key_present:
-                        st.error(T["api_key_missing_title"])
-                        return
                     picked = pick_random_nearby(
                         lat, lon, max_km=radius_km,
                         exclude_ids=st.session_state.q_seen_ids[-5:],
@@ -8401,7 +8432,7 @@ def render_quest_page() -> None:
                 # ── 직접 골라서 출제 받기 (가까운 8곳) ──
                 st.markdown(
                     '<div class="nearby-list-head">또는 직접 골라서 — '
-                    '<small>(같은 자리도 다른 사료 + LLM이 매번 다른 문제 출제)</small>'
+                    '<small>(같은 자리도 누를 때마다 다른 문제)</small>'
                     '</div>',
                     unsafe_allow_html=True,
                 )
@@ -8429,9 +8460,6 @@ def render_quest_page() -> None:
                     with row_r:
                         if st.button("🎲", key=f"nearby_pick_{i}",
                                      help="이 사적에서 문제 받기 (매번 다른 문제)"):
-                            if not api_key_present:
-                                st.error(T["api_key_missing_title"])
-                                return
                             _generate_with_card(card)
                             st.rerun()
             else:
@@ -8575,9 +8603,6 @@ def render_quest_page() -> None:
         )
         st.markdown('</div>', unsafe_allow_html=True)
         if clicked:
-            if not api_key_present:
-                st.error(T["api_key_missing_title"])
-                return
             if st.session_state.play_mode == "course":
                 card = pick_course_card(
                     st.session_state.course_id,
@@ -9155,15 +9180,48 @@ pending = st.session_state.pop("_pending_query", None)
 _is_offline_mode = st.session_state.get("offline_mode", False)
 if _is_offline_mode and not pending:
     st.info(T["offline_chat_blocked"])
-# chat_input 항상 한 번만 호출 — 오프라인·체험 횟수 소진 시 disabled
-_chat_blocked = _trial_blocked()
+# chat_input 항상 한 번만 호출 — 오프라인 모드에서만 disabled
 _live = st.container(key="live_area")
-if _chat_blocked:
+if _trial_blocked():
     st.info(T["trial_used_up"].format(limit=TRIAL_AI_LIMIT))
 with st.container(key="chat_bar"):
-    _typed = st.chat_input(T["placeholder"],
-                           disabled=_is_offline_mode or _chat_blocked)
-user_query = None if _chat_blocked else (pending or _typed)
+    _typed = st.chat_input(T["placeholder"], disabled=_is_offline_mode)
+user_query = pending or _typed
+
+
+def _answer_without_ai(query: str, note: str = "") -> None:
+    """AI 호출 없이 질문과 가까운 사료 카드를 찾아 보여 준다."""
+    st.session_state.messages.append({"role": "user", "content": query})
+    with _live.chat_message("user", avatar="🙋"):
+        st.markdown(query)
+    found = search_corpus(query, top_k=3, min_score=0.6)
+    body = (T["chat_search_found"].format(n=len(found)) if found
+            else T["chat_search_none"])
+    if note:
+        body = f"{note}\n\n{body}"
+    with _live.chat_message("assistant", avatar="🔎"):
+        st.markdown(body)
+        if found:
+            render_evidence_cards(found)
+            render_evidence_map(found)
+    st.session_state.messages.append({
+        "role": "assistant", "content": body, "badge": "",
+        "cards": found, "usage": None,
+    })
+    for _c in found:
+        st.session_state.collection[_c.id] = _c
+
+
+# 무료 이용자 — 대화 횟수를 다 썼거나 사이트 하루 상한에 닿으면 AI 없이 답한다
+if user_query and _is_trial():
+    _rest_note = ""
+    _ai_ok = api_key_present and not _trial_blocked()
+    if _ai_ok and not _site_ai_take():
+        _ai_ok = False
+        _rest_note = T["chat_site_rest"]
+    if not _ai_ok:
+        _answer_without_ai(user_query, _rest_note)
+        user_query = None
 
 if user_query:
     if not api_key_present:

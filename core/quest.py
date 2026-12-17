@@ -121,7 +121,8 @@ def generate_question(
         )
         if _oq is not None:
             return _oq
-        # 오프라인 생성 실패 시 (드물 — era·source 누락) LLM 으로 fallthrough
+        # AI 없이 출제해야 하는 경우(무료 이용자 등)에는 AI 로 넘어가지 않는다
+        raise RuntimeError(f"offline question unavailable for {card.id}")
 
     lang_name = _LANG_MAP.get(language, "한국어")
     if qtype not in QUESTION_TYPES:

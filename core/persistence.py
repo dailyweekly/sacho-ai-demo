@@ -368,7 +368,7 @@ def clear_legacy(ls=None) -> None:
 # ─────────────────────────────────────────────────────────────
 # 체험(비밀번호 없이 입장) AI 사용 횟수 — 새로고침해도 이어지게 브라우저에 기록
 # ─────────────────────────────────────────────────────────────
-TRIAL_USED_KEY = "sacho_ai_trial_used_v1"
+TRIAL_USED_KEY = "sacho_ai_trial_used_v2"  # v2: 퀴즈는 세지 않고 대화만 센다
 
 
 def get_trial_used(ls=None) -> int:

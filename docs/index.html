@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>사초(史草) AI — 한국사 사료 검증형 퀴즈 게임</title>
-<meta name="description" content="한국사 1차 사료 + AI 무한 출제 · 한·영·일·중 동시 지원 · 9개 도보 코스 · 132건 사료">
+<meta name="description" content="한국사 1차 사료 퀴즈 무료 · AI 사관 대화 · 한·영·일·중 동시 지원 · 9개 도보 코스 · 132건 사료">
 
 <!-- Open Graph (Facebook · KakaoTalk · LinkedIn) -->
 <meta property="og:type" content="website">
@@ -115,7 +115,7 @@
   .who-card h4 { margin: 0 0 6px 0; font-size: 15.5px; color: var(--red-deep); }
   .who-card p { margin: 0; font-size: 13.5px; color: var(--ink); line-height: 1.55; }
 
-  .pricing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 20px; }
+  .pricing { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; max-width: 720px; margin: 20px auto 0; }
   .plan {
     background: var(--cream); border: 2.5px solid var(--ink);
     border-radius: 18px; box-shadow: 4px 4px 0 var(--ink);
@@ -195,8 +195,8 @@
   <p class="tagline">한국사 1차 사료 검증형 퀴즈 게임</p>
   <p class="sub">고조선부터 광복까지 · 9개 도보 코스 · 132건 1차 사료 · 한·영·일·중 동시</p>
   <div class="hero-ctas">
-    <a class="cta cta-primary" href="https://sacho-ai.streamlit.app">🎁 체험하기 (무료)</a>
-    <a class="cta cta-secondary" href="#pricing">📋 요금제·도입 문의</a>
+    <a class="cta cta-primary" href="https://sacho-ai.streamlit.app">🎁 무료로 시작하기</a>
+    <a class="cta cta-secondary" href="#pricing">📋 이용 요금·도입 문의</a>
   </div>
   <p class="lang-line">한 · ENG · 日本語 · 中文 동시 지원 · 모바일 PWA</p>
 </section>
@@ -229,7 +229,7 @@
     <div class="stat"><div class="stat-n">132</div><div class="stat-label">📚 1차 사료</div></div>
     <div class="stat"><div class="stat-n">9</div><div class="stat-label">🚶 도보 코스</div></div>
     <div class="stat"><div class="stat-n">4</div><div class="stat-label">🌐 언어</div></div>
-    <div class="stat"><div class="stat-n">∞</div><div class="stat-label">🎲 AI 무한 출제</div></div>
+    <div class="stat"><div class="stat-n">₩0</div><div class="stat-label">🎁 퀴즈 무제한</div></div>
   </div>
 </section>
 
@@ -260,37 +260,21 @@
 </section>
 
 <section class="section container" id="pricing">
-  <h2>요금제</h2>
-  <p class="section-sub">개인은 freemium · 기관은 별도 견적 협의</p>
+  <h2>이용 요금</h2>
+  <p class="section-sub">개인은 무료 · 기관은 별도 견적 협의</p>
   <div class="pricing">
-    <div class="plan">
-      <div class="plan-name">🌱 무료</div>
+    <div class="plan featured">
+      <div class="plan-name">🌱 개인</div>
       <div class="plan-price">₩0</div>
-      <div class="plan-period">평생 무료</div>
+      <div class="plan-period">결제 없음 · 비밀번호 없이</div>
       <ul>
-        <li>🚶 3개 코스 (정동·북촌·경주)</li>
-        <li>💬 자유 채팅 일 5회</li>
-        <li>📚 컬렉션 30개</li>
-        <li>🌐 4언어 모두</li>
+        <li>🎲 사료 퀴즈 <b>무제한</b></li>
+        <li>💬 AI 사관 대화 5회 <small>(그 뒤엔 사료 찾기)</small></li>
+        <li>🚶 9개 도보 코스 · 🌐 4언어</li>
+        <li>💾 진행·칭호 저장 <small>(이 브라우저)</small></li>
         <li>🏆 닉네임 랭킹</li>
       </ul>
-      <span class="coming">현재 모든 기능 무료 (공모전 시연 중)</span>
-    </div>
-    <div class="plan featured">
-      <div class="plan-name">💎 프리미엄</div>
-      <div class="plan-price">₩4,900</div>
-      <div class="plan-period">월 · 언제든 해지</div>
-      <ul>
-        <li>🚶 <b>9개 코스 전체</b> + 신규 추가</li>
-        <li>💬 자유 채팅 <b>무제한</b></li>
-        <li>📚 컬렉션 132개 (전체)</li>
-        <li>🎯 시즌 챌린지 + 한정 칭호</li>
-        <li>🚫 광고 없음</li>
-      </ul>
-      <a class="coming"
-         href="mailto:heescompany@gmail.com?subject=%5B%EC%82%AC%EC%B4%88AI%5D%20%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84%20%EC%B6%9C%EC%8B%9C%20%EC%95%8C%EB%A6%BC%20%EC%8B%A0%EC%B2%AD&body=%EC%82%AC%EC%B4%88%20AI%20%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84%20%EC%B6%9C%EC%8B%9C%20%EC%95%8C%EB%A6%BC%EC%9D%84%20%EC%9A%94%EC%B2%AD%ED%95%A9%EB%8B%88%EB%8B%A4.">
-        ⏰ 출시 알림 신청
-      </a>
+      <a class="coming" href="https://sacho-ai.streamlit.app">🎁 무료로 시작하기</a>
     </div>
     <div class="plan">
       <div class="plan-name">🏛 기관용</div>
@@ -336,8 +320,8 @@
   <div class="faq-list">
     <details class="faq-item">
       <summary>지금 바로 써볼 수 있나요?</summary>
-      <p>네, "🎁 체험하기" 버튼으로 바로 입장 가능합니다 (비밀번호 없이).
-         정식 진행 저장은 닉네임 입력 후부터입니다.</p>
+      <p>네, "🎁 무료로 시작하기"를 누르고 닉네임만 정하면 바로 시작합니다
+         (비밀번호 없음). 진행은 그 닉네임으로 이 브라우저에 저장됩니다.</p>
     </details>
     <details class="faq-item">
       <summary>사료 데이터는 어디서 왔나요?</summary>
@@ -364,10 +348,10 @@
          코스 퀴즈 진행 가능합니다 (채팅 모드는 온라인 복귀 후).</p>
     </details>
     <details class="faq-item">
-      <summary>유료 결제는 언제부터 가능한가요?</summary>
-      <p>현재는 공모전 데모 단계로 모든 기능을 무료로 제공합니다.
-         프리미엄·기관 요금제는 공모전 후 정식 출시 예정입니다.
-         "출시 알림 신청"으로 이메일을 남겨주시면 우선 안내드립니다.</p>
+      <summary>정말 무료인가요?</summary>
+      <p>네, 결제는 받지 않습니다. 퀴즈는 AI 없이 사료 데이터로 만들어 비용이 들지 않으므로
+         얼마든지 풀 수 있습니다. AI 사관과의 대화는 한 사람당 5회까지 무료이고,
+         그 뒤에는 질문과 가까운 사료를 찾아 보여 드립니다. 기관 도입은 따로 문의해 주세요.</p>
     </details>
   </div>
 </section>

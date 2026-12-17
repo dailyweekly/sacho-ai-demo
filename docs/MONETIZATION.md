@@ -1,5 +1,9 @@
 # 사초 AI — 수익화 활성화 가이드 (Option A · Freemium)
 
+> ⚠ **2026-12-18 변경**: 개인 이용은 **무료**로 정했다 (결제 없음). 퀴즈는 AI 없이 사료 데이터로 만들어 무제한,
+> AI 사관 대화는 1인당 5회 + 사이트 하루 1,000회 상한. 아래 월 ₩4,900 freemium 구조는 이전 안이며
+> 코드(`core/monetization.py`, `FREEMIUM_ENABLED = False`)는 꺼져 있다.
+
 > **현재 상태**: 🛑 **비활성** — 모든 사용자가 전체 기능 무료 이용 (공모전 시연 모드)
 > **활성화 트리거**: 단 한 줄 — `core/monetization.py` 의 `FREEMIUM_ENABLED = True`
 
