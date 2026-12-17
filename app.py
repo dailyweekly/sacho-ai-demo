@@ -4927,7 +4927,18 @@ def _persist_save_now() -> None:
     if st.session_state.get("_trial_mode", False):
         return
     try:
-        _persist_save(dict(st.session_state), nick)
+        _snap = dict(st.session_state)
+        # 답한 뒤 '다음'을 누르기 전에 새로고침하면 같은 단서가 다시 나와
+        # 점수가 두 번 쌓인다 → 이미 답한 단서는 지나온 것으로 저장한다.
+        if (_snap.get("play_mode") == "course" and _snap.get("q_answered")
+                and _snap.get("current_q")
+                and not _snap.get("course_finished")):
+            _cid = _snap["course_id"]
+            _snap["course_idx"] += 1
+            if _snap["course_idx"] >= course_card_count(_cid):
+                _snap["course_finished"] = True
+                _snap["completed_courses"] = _snap["completed_courses"] | {_cid}
+        _persist_save(_snap, nick)
     except Exception as _e:
         import sys as _sys
         print(f"[persist] save skipped: {_e}", file=_sys.stderr)
@@ -5095,7 +5106,8 @@ def _data_sources_html() -> str:
         '<td>지자체 개방 자료</td></tr>'
         '</tbody></table>'
         '<div class="sources-note">'
-        '  모든 사료 카드 하단에 <b>원문 링크</b>와 <b>출처 라이선스</b>를 명시합니다. '
+        '  모든 사료 카드 하단에 <b>출처</b>와 <b>라이선스</b>를 명시합니다. '
+        '  주요 사료는 <b>원문</b>으로, 나머지는 제공 기관 홈페이지로 연결됩니다. '
         '  학설이 갈리는 사안은 <b>양측 견해를 함께</b> 노출합니다.'
         '</div>'
         '</div>'
@@ -5116,7 +5128,7 @@ def _diff_matrix_html(corpus_n: int) -> str:
         '<tbody>'
         '<tr><td><b>1차 사료 인용</b></td>'
         '<td>불확실·환각 위험</td><td>해설형</td><td>없음</td>'
-        '<td><b>매 답변 원문 링크 + 라이선스</b></td></tr>'
+        '<td><b>출처 표시 + 주요 사료 원문 링크</b></td></tr>'
         '<tr><td><b>학설 다양성</b></td>'
         '<td>단일 답변 강요</td><td>공식 견해만</td><td>—</td>'
         '<td><b>갈리는 사안 양측 견해</b></td></tr>'
@@ -5610,8 +5622,8 @@ def render_password_gate(expected: str) -> None:
             f'    <div class="gate-why-cell">'
             f'      <div class="why-icon">🔍</div>'
             f'      <div class="why-body">'
-            f'        <b>답변마다 원문 링크</b>'
-            f'        <p>조선왕조실록·고려사·한국사DB 1차 사료. 출처 없는 답변 없음.</p>'
+            f'        <b>출처를 눌러 확인</b>'
+            f'        <p>조선왕조실록 등 주요 사료를 원문과 연결. 사료에 없으면 "확인 불가"로 표시.</p>'
             f'      </div>'
             f'    </div>'
             f'    <div class="gate-why-cell">'
@@ -5768,6 +5780,10 @@ def _load_profile_into_session(nickname: str) -> None:
         if _data:
             from core.rag import load_corpus as _lc
             _persist_apply(st.session_state, _data, corpus_cards=_lc())
+            # 예전에 중복으로 쌓여 저장된 점수 보정 — 지나온 단서 수를 넘을 수 없다
+            st.session_state.course_score = min(
+                st.session_state.course_score, st.session_state.course_idx
+            )
         st.session_state.current_profile = nickname
         _set_current_profile(nickname)
         st.session_state._profile_loaded = True
@@ -6322,13 +6338,13 @@ if _is_trial():
 # ─────────────────────────────────────────────────────────────
 HEADER_TEXT = {
     "ko": ("사관(史官)과 두런두런",
-           "고조선부터 광복까지 — 답변마다 1차 사료 링크. 학설이 갈리면 양측 견해를 함께."),
+           "고조선부터 광복까지 — 주요 사료를 원문과 연결. 학설이 갈리면 양측 견해를 함께."),
     "en": ("Chatting with the Sleepy Sagwan",
-           "Gojoseon to the 1945 Liberation — every reply links to a primary Korean record, with multiple scholarly views where they exist."),
+           "Gojoseon to the 1945 Liberation — key records link to the original text, with multiple scholarly views where they exist."),
     "ja": ("ねむたい史官とぽつぽつ",
-           "古朝鮮から光復まで — 答えごとに原典リンク。学説が分かれる事案は両論併記。"),
+           "古朝鮮から光復まで — 主な史料は原典にリンク。学説が分かれる事案は両論併記。"),
     "zh": ("和犯困的史官闲谈",
-           "从古朝鲜到光复 — 每条答复附原典链接,学界争议则并列双方观点。"),
+           "从古朝鲜到光复 — 主要史料附原典链接,学界争议则并列双方观点。"),
 }
 # Hero 헤더 — 자유 대화(chat) 뷰에서만 노출.
 # hero_scene.png 있으면 wide banner mode / 없으면 char-row hero 폴백
