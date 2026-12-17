@@ -8666,45 +8666,38 @@ def render_quest_page() -> None:
     marks = ["①", "②", "③", "④"]
 
     # ── 키보드 단축키 (1·2·3·4 답안, H 힌트, N 다음/Enter)
-    # 한 페이지당 단 한 번만 listener 등록 (window flag)
-    st.markdown(
+    # st.markdown 안의 <script> 는 실행되지 않으므로 st.html 을 쓴다.
+    # e.key 대신 e.code(키 위치)로 봐서 한글 입력 상태에서도 H·N 이 듣는다.
+    st.html(
         """
         <script>
         (function() {
-            if (window._sacho_kbd_installed) return;
-            window._sacho_kbd_installed = true;
-            const marks = ['①', '②', '③', '④'];
-            const hintRegex = /힌트|hint|ヒント|提示/i;
-            const nextRegex = /다음|next|次の|下一|마무리/i;
-            function clickByText(matcher) {
-                const candidates = document.querySelectorAll(
-                    'button[data-testid="baseButton-secondary"], '
-                    + '[data-testid="stButton"] button'
-                );
-                for (const btn of candidates) {
-                    const txt = (btn.innerText || '').trim();
-                    if (matcher(txt)) { btn.click(); return true; }
-                }
-                return false;
+            const TYPING = 'textarea, select, [contenteditable="true"], '
+                + 'input:not([type="radio"]):not([type="checkbox"])';
+            function press(key) {
+                document.querySelector('.st-key-' + key + ' button')?.click();
             }
-            document.addEventListener('keydown', function(e) {
-                // 입력 필드에서는 비활성
-                const tag = (e.target && e.target.tagName) || '';
-                if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-                if (e.ctrlKey || e.metaKey || e.altKey) return;
-                if (e.key >= '1' && e.key <= '4') {
-                    const idx = parseInt(e.key, 10) - 1;
-                    clickByText(t => t.startsWith(marks[idx]));
-                } else if (e.key.toLowerCase() === 'h') {
-                    clickByText(t => hintRegex.test(t));
-                } else if (e.key.toLowerCase() === 'n' || e.key === 'Enter') {
-                    clickByText(t => nextRegex.test(t));
-                }
-            });
+            function onKey(e) {
+                if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+                const el = e.target instanceof Element ? e.target : document.body;
+                if (el.closest(TYPING)) return;
+                if (document.querySelector('[role="dialog"]')) return;
+                const num = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+                if (num) press('quest_opt_' + (num[1] - 1));
+                else if (e.code === 'KeyH') press('quest_hint');
+                else if (e.code === 'KeyN') press('quest_next');
+                // Enter 는 초점이 놓인 버튼·링크의 원래 동작을 가로채지 않는다
+                else if (e.key === 'Enter' && !el.closest('button, a, summary'))
+                    press('quest_next');
+            }
+            if (window._sachoKbd)
+                document.removeEventListener('keydown', window._sachoKbd);
+            window._sachoKbd = onKey;
+            document.addEventListener('keydown', onKey);
         })();
         </script>
         """,
-        unsafe_allow_html=True,
+        unsafe_allow_javascript=True,
     )
 
     # ── 답변 전 — 힌트 + 4지선다 ──
