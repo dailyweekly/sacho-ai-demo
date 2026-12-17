@@ -59,6 +59,8 @@ from core.rag import search_corpus, SourceCard, load_corpus
 from core.badge import (
     fix_bold, parse_response, render_badge_html, sanitize_streaming_text,
 )
+from core.citations import cited_ids, number_markers, order_cards
+from core.geo_button import geo_button
 from core.prompts import GREETING_BY_LANG, SUGGESTED_QUESTIONS_BY_LANG, UI_TEXT
 from core.character import (
     LOGO_SVG, LOCK_SVG, char_img, course_thumb, asset_b64,
@@ -4632,11 +4634,20 @@ st.markdown(
         border-color: #8C2A18 !important;
     }
 
-    /* 위치 버튼 컴포넌트 — 흰 띠가 화면 폭 전체로 퍼지지 않게 */
-    iframe[title*="streamlit_geolocation"] {
-        width: 44px !important;
-        border-radius: 8px;
+    /* 채팅 입력칸 — 화면 아래에 붙어 있되, 화면을 맨 아래로 끌어내리지 않게
+       본문 안에 두고 sticky 로 띄운다 */
+    [data-testid="stLayoutWrapper"]:has(> .st-key-chat_bar) {
+        position: sticky;
+        bottom: 0;
+        z-index: 90;
+        background: linear-gradient(to bottom, rgba(251,247,242,0), var(--beige) 14px);
+        /* 카드의 테두리·그림자가 입력칸 양옆으로 비치지 않게 */
+        box-shadow: 6px 14px 0 var(--beige), -6px 14px 0 var(--beige);
+        padding-bottom: env(safe-area-inset-bottom, 0);
     }
+    .st-key-live_question { scroll-margin-top: 14px; }
+    /* 답변이 짧게 시작해도 질문을 화면 맨 위까지 올릴 수 있게 높이를 확보 */
+    .st-key-live_area:has(.st-key-live_question) { min-height: calc(100vh - 90px); }
 
     /* 안내 상자 — 기본 파랑 대신 한지 톤 (오류·경고 색은 그대로) */
     [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
@@ -6541,11 +6552,17 @@ def _nearby_tour_chip(c: SourceCard) -> str:
     )
 
 
+def _display_text(text: str, cards: list[SourceCard]) -> str:
+    """AI 글을 화면용으로 — 사료 id 는 카드 번호로, 굵은 글씨는 깨지지 않게."""
+    titles = {c.id: c.title for c in load_corpus()}
+    return fix_bold(number_markers(text, cards, titles))
+
+
 def render_evidence_cards(cards: list[SourceCard]) -> None:
     if not cards:
         return
     st.markdown(f"##### {T['evidence_header']}")
-    for c in cards:
+    for n, c in enumerate(cards, start=1):
         authority = _source_authority(c.source_url)
         chip_html = " ".join(
             x for x in [_special_dataset_chip(c), _nearby_tour_chip(c)] if x
@@ -6557,7 +6574,7 @@ def render_evidence_cards(cards: list[SourceCard]) -> None:
         # HTML <details> 사용 — Streamlit rerun 없이 클라이언트 토글.
         st.markdown(
             f'<div class="evidence-card">'
-            f'<h4>📜 {T["evidence_id"]} <code>{c.id}</code> · {c.title}</h4>'
+            f'<h4>📜 {T["evidence_id"]} {n} · {c.title}</h4>'
             f'<div class="meta">📅 {c.date} &nbsp;|&nbsp; 📍 {c.place} '
             f'&nbsp;|&nbsp; 📖 {c.source}</div>'
             f'{special_html}'
@@ -6714,25 +6731,19 @@ def render_landing_map() -> None:
         return
     # 위치 권한 버튼 — expander 안에 숨기지 않고 헤더 옆에 노출 (한 번이면 끝)
     if not user_loc:
-        try:
-            from streamlit_geolocation import streamlit_geolocation
-            geo_l, geo_r = st.columns([1, 5])
-            with geo_l:
-                _loc = streamlit_geolocation()
-            with geo_r:
-                st.markdown(
-                    '<div class="geo-hint">위치 버튼(과녁 모양)을 누르면 '
-                    '<b>내 위치를 지도에 표시</b>하고, 가까운 사적부터 '
-                    '문제를 받을 수 있소이다 (브라우저 권한 허용).</div>',
-                    unsafe_allow_html=True,
-                )
-            if _loc and _loc.get("latitude") is not None:
-                st.session_state.user_geo = (
-                    float(_loc["latitude"]), float(_loc["longitude"])
-                )
-                st.rerun()
-        except ImportError:
-            st.info(T["geo_lib_missing"])
+        geo_l, geo_r = st.columns([1, 3])
+        with geo_l:
+            _loc = geo_button("loc_map", st.session_state.language)
+        with geo_r:
+            st.markdown(
+                '<div class="geo-hint">버튼을 누르면 '
+                '<b>내 위치를 지도에 표시</b>하고, 가까운 사적부터 '
+                '문제를 받을 수 있소이다 (브라우저 권한 허용).</div>',
+                unsafe_allow_html=True,
+            )
+        if _loc:
+            st.session_state.user_geo = _loc
+            st.rerun()
 
     try:
         import folium
@@ -7487,7 +7498,7 @@ def render_collection_page() -> None:
             with cols[i % 2]:
                 st.markdown(
                     f'<div class="evidence-card">'
-                    f'<h4>📜 {T["evidence_id"]} {c.id} · {c.title}</h4>'
+                    f'<h4>📜 {c.title}</h4>'
                     f'<div class="meta">📅 {c.date} &nbsp;|&nbsp; 📍 {c.place} '
                     f'&nbsp;|&nbsp; 📖 {c.source}</div>'
                     f'<div class="body">{c.summary}</div>'
@@ -8309,22 +8320,12 @@ def render_quest_page() -> None:
                 f'<div class="nearby-hint">{T["nearby_hint"]}</div>',
                 unsafe_allow_html=True,
             )
-            # streamlit-geolocation 버튼 (사용자 권한 요청)
-            loc = None
-            try:
-                # 지도 쪽 위치 버튼과 키가 겹치면 오류가 나므로 별도 키로 부른다
-                from streamlit_geolocation import _streamlit_geolocation
-                loc = _streamlit_geolocation(
-                    key="loc_quest",
-                    default={"latitude": None, "longitude": None},
-                )
-            except Exception:
-                st.error(T["geo_lib_missing"])
-                return
+            # 지도에서 이미 위치를 받았으면 그대로 쓴다
+            loc = (geo_button("loc_quest", st.session_state.language)
+                   or st.session_state.get("user_geo"))
 
-            if loc and loc.get("latitude") is not None:
-                lat = float(loc["latitude"])
-                lon = float(loc["longitude"])
+            if loc:
+                lat, lon = loc
                 st.session_state.user_geo = (lat, lon)
 
                 # 3단계 트리거 — 현장(200m) / 도보권(2km) / 당일권(30km)
@@ -8904,12 +8905,12 @@ def render_quest_page() -> None:
         st.markdown(note_html, unsafe_allow_html=True)
 
     # 본 해설
-    st.markdown(f"##### {T['quest_explanation']}")
-    st.markdown(fix_bold(q["explanation"]))
-
-    # 사료 카드 + 지도
     card_id = q["card_id"]
     cards = [c for c in load_corpus() if c.id == card_id]
+    st.markdown(f"##### {T['quest_explanation']}")
+    st.markdown(_display_text(q["explanation"], cards))
+
+    # 사료 카드 + 지도
     if cards:
         render_evidence_cards(cards)
         render_evidence_map(cards)
@@ -9126,7 +9127,7 @@ for msg in st.session_state.messages:
                     render_badge_html(msg["badge"], st.session_state.language),
                     unsafe_allow_html=True,
                 )
-            st.markdown(fix_bold(msg["content"]))
+            st.markdown(_display_text(msg["content"], msg.get("cards") or []))
             if msg.get("cards"):
                 render_evidence_cards(msg["cards"])
                 render_evidence_map(msg["cards"])
@@ -9138,6 +9139,8 @@ for msg in st.session_state.messages:
 # ─────────────────────────────────────────────────────────────
 # 사용자 입력 — O4: 오프라인 모드면 채팅 차단 (LLM 호출 불가)
 # 단일 chat_input 호출 + disabled 인자만 분기 (Streamlit 위젯 식별 안정성)
+# 화면 맨 바깥에서 부르면 Streamlit 이 페이지를 맨 아래로 끌어내려 제목과 답변
+# 첫머리가 가려지므로, 컨테이너 안에 둔다. 새 질문·답변은 그 위(_live)에 그린다.
 # ─────────────────────────────────────────────────────────────
 pending = st.session_state.pop("_pending_query", None)
 _is_offline_mode = st.session_state.get("offline_mode", False)
@@ -9145,18 +9148,19 @@ if _is_offline_mode and not pending:
     st.info(T["offline_chat_blocked"])
 # chat_input 항상 한 번만 호출 — 오프라인·체험 횟수 소진 시 disabled
 _chat_blocked = _trial_blocked()
-_typed = st.chat_input(T["placeholder"],
-                       disabled=_is_offline_mode or _chat_blocked)
-user_query = pending or _typed
+_live = st.container(key="live_area")
 if _chat_blocked:
     st.info(T["trial_used_up"].format(limit=TRIAL_AI_LIMIT))
-    user_query = None
+with st.container(key="chat_bar"):
+    _typed = st.chat_input(T["placeholder"],
+                           disabled=_is_offline_mode or _chat_blocked)
+user_query = None if _chat_blocked else (pending or _typed)
 
 if user_query:
     if not api_key_present:
-        with st.chat_message("user", avatar="🙋"):
+        with _live.chat_message("user", avatar="🙋"):
             st.markdown(user_query)
-        with st.chat_message("assistant", avatar="💤"):
+        with _live.chat_message("assistant", avatar="💤"):
             st.error(
                 f"{T['api_key_missing_title']}\n\n"
                 f"{T['api_key_missing_body']}\n\n"
@@ -9165,8 +9169,19 @@ if user_query:
         st.stop()
 
     st.session_state.messages.append({"role": "user", "content": user_query})
-    with st.chat_message("user", avatar="🙋"):
-        st.markdown(user_query)
+    with _live.container(key="live_question"):
+        with st.chat_message("user", avatar="🙋"):
+            st.markdown(user_query)
+    # 방금 한 질문을 화면 위로 — 답변을 첫머리부터 읽을 수 있게
+    with _live:
+        st.html(
+            f"""<script>
+            // 질문 {len(st.session_state.messages)}
+            setTimeout(() => document.querySelector(".st-key-live_question")
+                ?.scrollIntoView({{behavior: "smooth", block: "start"}}), 250);
+            </script>""",
+            unsafe_allow_javascript=True,
+        )
 
     cards = search_corpus(user_query, top_k=3, min_score=0.6)
 
@@ -9175,7 +9190,7 @@ if user_query:
         if m["role"] in ("user", "assistant"):
             history_msgs.append({"role": m["role"], "content": m["content"]})
 
-    with st.chat_message("assistant", avatar="📜"):
+    with _live.chat_message("assistant", avatar="📜"):
         placeholder = st.empty()
         # 채팅 응답 생성 중 — 신규 c_replying (노트북에서 답변 정리) 우선,
         # 없으면 기존 writing 으로 graceful fallback
@@ -9219,7 +9234,10 @@ if user_query:
                 full += chunk
                 visible = sanitize_streaming_text(full)
                 if visible:
-                    placeholder.markdown(fix_bold(visible) + " ▌")
+                    placeholder.markdown(
+                        _display_text(visible, order_cards(visible, [
+                            c for c in cards if c.id in cited_ids(visible)
+                        ])) + " ▌")
         except Exception as e:
             placeholder.empty()
             # E1 — 에러 타입별 friendly 메시지 (raw exception 미노출)
@@ -9246,14 +9264,10 @@ if user_query:
             render_badge_html(badge, st.session_state.language),
             unsafe_allow_html=True,
         )
-        st.markdown(fix_bold(body))
-
-        if source_ids:
-            cited_cards = [c for c in cards if c.id in source_ids]
-            if not cited_cards:
-                cited_cards = cards
-        else:
-            cited_cards = cards
+        _used = set(source_ids) | set(cited_ids(body))
+        cited_cards = order_cards(
+            body, [c for c in cards if c.id in _used] or cards)
+        st.markdown(_display_text(body, cited_cards))
 
         render_evidence_cards(cited_cards)
         render_evidence_map(cited_cards)

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<title>sacho_geo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500&display=swap');
+  html, body { margin: 0; background: transparent; }
+  body { padding: 2px; font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 18px; box-sizing: border-box; max-width: 100%;
+    border: 1.5px solid #3A2A1F; border-radius: 12px;
+    background: #DBB871; color: #3A2A1F;
+    font: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer;
+  }
+  button:hover { background: #E6C78A; }
+  button:focus-visible { outline: 3px solid #A8503F; outline-offset: -1px; }
+  button[disabled] { opacity: 0.7; cursor: default; }
+  svg { width: 17px; height: 17px; flex: none; }
+  p { margin: 6px 2px 2px; font-size: 13px; line-height: 1.5; color: #8C2A18; word-break: keep-all; }
+  p:empty { display: none; }
+</style>
+</head>
+<body>
+<button type="button" id="b">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 21.5s7-6.4 7-11.8a7 7 0 1 0-14 0c0 5.4 7 11.8 7 11.8z"/><circle cx="12" cy="9.7" r="2.4"/>
+  </svg>
+  <span id="t"></span>
+</button>
+<p id="m" role="status"></p>
+<script>
+  const b = document.getElementById("b"), t = document.getElementById("t"), m = document.getElementById("m");
+  let labels = {}, state = "idle", error = "";
+  const send = (type, data) => parent.postMessage({ isStreamlitMessage: true, type, ...data }, "*");
+  function draw() {
+    t.textContent = labels[state] || "";
+    m.textContent = error ? (labels[error] || "") : "";
+    b.disabled = state === "busy";
+    send("streamlit:setFrameHeight", { height: document.body.offsetHeight });
+  }
+  addEventListener("message", (e) => {
+    if (e.source !== parent || !e.data || e.data.type !== "streamlit:render") return;
+    labels = e.data.args.labels || {};
+    draw();
+  });
+  addEventListener("resize", draw);
+  b.addEventListener("click", () => {
+    error = "";
+    if (!navigator.geolocation) { error = "failed"; draw(); return; }
+    state = "busy"; draw();
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        state = "done"; draw();
+        send("streamlit:setComponentValue", {
+          dataType: "json",
+          value: { latitude: p.coords.latitude, longitude: p.coords.longitude },
+        });
+      },
+      (err) => { state = "idle"; error = err.code === 1 ? "denied" : "failed"; draw(); },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  });
+  send("streamlit:componentReady", { apiVersion: 1 });
+</script>
+</body>
+</html>

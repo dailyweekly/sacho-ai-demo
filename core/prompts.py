@@ -378,7 +378,6 @@ UI_TEXT = {
         "popover_sources_h":   "📚 공공데이터 출처 9종",
         "popover_diff_h":      "⚔ 범용 AI 대비 차별성",
         "share_export_h":      "📤 결과 공유 / 캡처용 텍스트",
-        "geo_lib_missing":     "📍 위치 라이브러리 미설치 — requirements 재배포 필요",
         "nearby_no_card":      "근처 사료를 찾지 못했소이다.",
 
         "placeholder": "예) 광해군은 왜 폐위되었소? · 케데헌 무대는?",
@@ -592,7 +591,6 @@ UI_TEXT = {
         "popover_sources_h":   "📚 Public data sources (9 types)",
         "popover_diff_h":      "⚔ Differences vs. generic AI",
         "share_export_h":      "📤 Share / capture text",
-        "geo_lib_missing":     "📍 Geolocation library missing — please redeploy requirements",
         "nearby_no_card":      "Couldn't find a nearby source.",
 
         "placeholder": "e.g., Why was King Gwanghae deposed?",
@@ -806,7 +804,6 @@ UI_TEXT = {
         "popover_sources_h":   "📚 公共データ出典 9種",
         "popover_diff_h":      "⚔ 汎用 AI との違い",
         "share_export_h":      "📤 結果共有 / キャプチャ用テキスト",
-        "geo_lib_missing":     "📍 位置ライブラリ未導入 — requirements 再デプロイが必要",
         "nearby_no_card":      "近くの史料が見つかりませぬ。",
 
         "placeholder": "例) 光海君はなぜ廃位されたのか?",
@@ -1020,7 +1017,6 @@ UI_TEXT = {
         "popover_sources_h":   "📚 公共数据来源 9 种",
         "popover_diff_h":      "⚔ 与通用 AI 的差异",
         "share_export_h":      "📤 分享 / 截图用文本",
-        "geo_lib_missing":     "📍 位置库未安装 — 需重新部署 requirements",
         "nearby_no_card":      "附近未找到史料。",
 
         "placeholder": "例) 光海君为何被废?",
