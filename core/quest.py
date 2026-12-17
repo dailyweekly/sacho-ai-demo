@@ -7,11 +7,11 @@
 """
 from __future__ import annotations
 
-import json
 import random
+import sys
 from typing import Any
 
-from core.llm import get_client, DEFAULT_MODEL
+from core.llm import complete_json
 from core.rag import SourceCard, load_corpus
 
 
@@ -72,6 +72,21 @@ QUEST_SYSTEM = """당신은 한국사 객관식 출제관입니다.
 }"""
 
 
+# 퀴즈 응답 형식 — API 가 이 스키마를 지키도록 강제한다
+_QUIZ_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "question": {"type": "string"},
+        "options": {"type": "array", "items": {"type": "string"}},
+        "correct_idx": {"type": "integer", "enum": [0, 1, 2, 3]},
+        "option_notes": {"type": "array", "items": {"type": "string"}},
+        "explanation": {"type": "string"},
+    },
+    "required": ["question", "options", "correct_idx", "option_notes", "explanation"],
+    "additionalProperties": False,
+}
+
+
 _LANG_MAP = {
     "ko": "한국어",
     "en": "English",
@@ -108,7 +123,6 @@ def generate_question(
             return _oq
         # 오프라인 생성 실패 시 (드물 — era·source 누락) LLM 으로 fallthrough
 
-    client = get_client()
     lang_name = _LANG_MAP.get(language, "한국어")
     if qtype not in QUESTION_TYPES:
         avoid = set(avoid_qtypes or [])
@@ -173,47 +187,22 @@ def generate_question(
     )
 
     try:
-        resp = client.messages.create(
-            model=DEFAULT_MODEL,
-            max_tokens=1500,
-            temperature=0.45,
-            system=QUEST_SYSTEM,
-            messages=[{"role": "user", "content": user_msg}],
-        )
-        text = resp.content[0].text.strip()
-        # 코드펜스 안전 제거
-        if text.startswith("```"):
-            for chunk in text.split("```"):
-                chunk = chunk.strip()
-                if chunk.startswith("json"):
-                    chunk = chunk[4:].strip()
-                if chunk.startswith("{"):
-                    text = chunk
-                    break
+        data, usage = complete_json(QUEST_SYSTEM, user_msg, _QUIZ_SCHEMA)
+        opts = [o.strip() for o in data["options"]]
+        notes = (data["option_notes"] + [""] * 4)[:4]
+        # 선지 개수·중복은 스키마로 강제할 수 없어 직접 확인한다
+        if len(opts) != 4 or len(set(opts)) != 4 or not all(opts):
+            raise ValueError("options must be 4 distinct strings")
 
-        data = json.loads(text)
-        opts = data.get("options", [])
-        notes = data.get("option_notes", [""] * 4)
-        if len(notes) < 4:
-            notes = (notes + [""] * 4)[:4]
-        if not (
-            isinstance(data.get("question"), str)
-            and isinstance(opts, list) and len(opts) == 4
-            and isinstance(data.get("correct_idx"), int)
-            and 0 <= data["correct_idx"] <= 3
-            and isinstance(data.get("explanation"), str)
-        ):
-            raise ValueError("schema invalid")
-
+        data["options"] = opts
         data["option_notes"] = notes
         data["card_id"] = card.id
         data["qtype"] = qtype
-        data["_usage"] = {
-            "input_tokens": getattr(resp.usage, "input_tokens", 0),
-            "output_tokens": getattr(resp.usage, "output_tokens", 0),
-        }
+        data["_usage"] = usage
         return data
-    except Exception:
+    except Exception as err:
+        # 원인을 남긴다 — 화면에는 _ai_failed 로 오프라인 문제임을 알린다
+        print(f"[quiz_ai_failed] {type(err).__name__}: {err}", file=sys.stderr)
         # O2 — LLM 호출 실패 시 자동으로 오프라인 생성기로 fallback
         # (네트워크 오류·rate limit·timeout 등 모두 흡수)
         try:
@@ -225,6 +214,7 @@ def generate_question(
                 seed=random.randint(0, 99999),
             )
             if _oq is not None:
+                _oq["_ai_failed"] = True
                 return _oq
         except Exception:
             pass
@@ -246,6 +236,7 @@ def generate_question(
             "card_id": card.id,
             "qtype": "fallback",
             "_fallback": True,
+            "_ai_failed": True,
         }
 
 

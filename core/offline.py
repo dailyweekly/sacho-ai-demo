@@ -108,7 +108,11 @@ def _candidate_pool(target: SourceCard, all_cards: list[SourceCard],
               and getattr(c, field, None) != target_val]
 
     # 우선순위: 같은 era → 다른 era. 중복 값 제거.
-    seen: set[str] = set()
+    # 정답으로 보여 줄 값 — date 는 연도만 쓰므로 연도끼리 비교해야 중복이 안 생긴다
+    answer = str(target_val).strip()
+    if field == "date":
+        answer = answer.split("-")[0]
+    seen: set[str] = {answer}
     out: list[str] = []
     for pool in (same_era, others):
         rng.shuffle(pool)
@@ -120,7 +124,7 @@ def _candidate_pool(target: SourceCard, all_cards: list[SourceCard],
                 if not v.isdigit():
                     continue
             v = str(v).strip()
-            if v and v not in seen and v != str(target_val).strip():
+            if v and v not in seen:
                 seen.add(v)
                 out.append(v)
                 if len(out) >= n_wrong:

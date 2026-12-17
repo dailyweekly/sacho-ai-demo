@@ -104,7 +104,11 @@ def _read_json(ls, key: str) -> Any:
         if not raw:
             return None
         if isinstance(raw, str):
-            return json.loads(raw)
+            val = json.loads(raw)
+            # 컴포넌트가 문자열을 한 번 더 JSON 으로 감싸 저장하므로 풀어 준다
+            if isinstance(val, str) and val[:1] in ('"', "[", "{"):
+                val = json.loads(val)
+            return val
         if isinstance(raw, (dict, list)):
             return raw
         return None
@@ -112,13 +116,41 @@ def _read_json(ls, key: str) -> Any:
         return None
 
 
+# 저장 직후 st.rerun() 이 이어지면 저장 컴포넌트가 브라우저에 뜨기 전에 사라진다.
+# 그래서 쓸 내용을 session_state 에 모아 두고, 매 실행 첫머리의 flush_writes() 가
+# 화면에 유지되는 컴포넌트로 실제 저장한다. 값이 None 이면 삭제.
+_PENDING_KEY = "_persist_pending"
+
+
 def _write_json(ls, key: str, value: Any) -> None:
-    """JSON 인코드 → ls.setItem(key)."""
-    try:
-        ls.setItem(key, json.dumps(value, ensure_ascii=False))
-    except Exception as e:
-        import sys
-        print(f"[persist] write '{key}' failed: {e}", file=sys.stderr)
+    """localStorage 쓰기 예약 (같은 세션의 읽기에는 바로 반영)."""
+    import streamlit as st
+    payload = json.dumps(value, ensure_ascii=False)
+    ls.getAll()[key] = payload
+    st.session_state.setdefault(_PENDING_KEY, {})[key] = payload
+
+
+def _delete_item(ls, key: str) -> None:
+    """localStorage 삭제 예약."""
+    import streamlit as st
+    ls.getAll().pop(key, None)
+    st.session_state.setdefault(_PENDING_KEY, {})[key] = None
+
+
+def flush_writes() -> None:
+    """예약된 쓰기·삭제를 브라우저에 반영. 매 실행에서 한 번, 화면 맨 앞에서 호출."""
+    import streamlit as st
+    pending = st.session_state.get(_PENDING_KEY)
+    if not pending:
+        return
+    from streamlit_local_storage import _st_local_storage  # type: ignore
+    with st.container(key="persist_sink"):
+        for key, payload in pending.items():
+            if payload is None:
+                _st_local_storage(method="eraseItem", itemKey=key, key=f"ls_del_{key}")
+            else:
+                _st_local_storage(method="setItem", itemKey=key, itemValue=payload,
+                                  key=f"ls_set_{key}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -192,7 +224,7 @@ def delete_profile(nickname: str, ls=None) -> None:
     nick = nickname.strip()
     # 1) 데이터 삭제
     try:
-        ls.deleteItem(_profile_key(nick))
+        _delete_item(ls, _profile_key(nick))
     except Exception:
         pass
     # 2) 목록에서 제거
@@ -203,7 +235,7 @@ def delete_profile(nickname: str, ls=None) -> None:
     # 3) current 였으면 해제
     if get_current_profile(ls) == nick:
         try:
-            ls.deleteItem(CURRENT_PROFILE_KEY)
+            _delete_item(ls, CURRENT_PROFILE_KEY)
         except Exception:
             pass
 
@@ -328,9 +360,42 @@ def clear_legacy(ls=None) -> None:
     if ls is None:
         return
     try:
-        ls.deleteItem(LEGACY_SINGLE_KEY)
+        _delete_item(ls, LEGACY_SINGLE_KEY)
     except Exception:
         pass
+
+
+# ─────────────────────────────────────────────────────────────
+# 체험(비밀번호 없이 입장) AI 사용 횟수 — 새로고침해도 이어지게 브라우저에 기록
+# ─────────────────────────────────────────────────────────────
+TRIAL_USED_KEY = "sacho_ai_trial_used_v1"
+
+
+def get_trial_used(ls=None) -> int:
+    """이 브라우저에서 체험으로 쓴 AI 횟수 (기록이 없거나 깨졌으면 0)."""
+    ls = ls or _make_local_storage()
+    if ls is None:
+        return 0
+    data = _read_json(ls, TRIAL_USED_KEY)
+    try:
+        return max(0, int(data.get("n", 0)))
+    except (AttributeError, TypeError, ValueError):
+        return 0
+
+
+def set_trial_used(n: int, ls=None) -> None:
+    ls = ls or _make_local_storage()
+    if ls is None:
+        return
+    _write_json(ls, TRIAL_USED_KEY, {"n": int(n)})
+    # 채팅은 답변 뒤 재실행이 없어 예약만으로는 새로고침 때 기록이 사라진다.
+    # 이 자리에서도 바로 쓴다 (횟수마다 키가 달라 예약분과 겹치지 않는다).
+    import streamlit as st
+    from streamlit_local_storage import _st_local_storage  # type: ignore
+    with st.container(key=f"persist_sink_trial_{int(n)}"):
+        _st_local_storage(method="setItem", itemKey=TRIAL_USED_KEY,
+                          itemValue=ls.getAll()[TRIAL_USED_KEY],
+                          key=f"ls_trial_now_{int(n)}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -357,7 +422,7 @@ def clear_state(nickname: str | None = None, ls=None) -> None:
     if not nick:
         return
     try:
-        ls.deleteItem(_profile_key(nick))
+        _delete_item(ls, _profile_key(nick))
     except Exception:
         pass
 
@@ -378,4 +443,7 @@ __all__ = [
     "has_legacy_state", "migrate_legacy_to_profile", "clear_legacy",
     # 유틸
     "has_resumable_course",
+    "flush_writes",
+    # 체험 횟수
+    "TRIAL_USED_KEY", "get_trial_used", "set_trial_used",
 ]

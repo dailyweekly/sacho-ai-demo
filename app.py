@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -47,8 +48,9 @@ _safe_load_env(Path(__file__).resolve().parent / ".env")
 # Streamlit Community Cloud 등 클라우드 환경에서 secrets.toml 의 키를
 # 환경변수로 노출 — 코어 모듈은 그대로 os.getenv 만 본다.
 try:
-    if "ANTHROPIC_API_KEY" in st.secrets:
-        os.environ["ANTHROPIC_API_KEY"] = str(st.secrets["ANTHROPIC_API_KEY"])
+    for _key in ("ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"):
+        if _key in st.secrets:
+            os.environ[_key] = str(st.secrets[_key])
 except Exception:
     pass
 
@@ -78,6 +80,9 @@ try:
         migrate_legacy_to_profile as _migrate_legacy,
         clear_legacy as _clear_legacy,
         MAX_PROFILES as _MAX_PROFILES,
+        flush_writes as _persist_flush,
+        get_trial_used as _get_trial_used,
+        set_trial_used as _set_trial_used,
     )
     _PERSIST_OK = True
 except Exception as _persist_err:
@@ -90,6 +95,9 @@ except Exception as _persist_err:
     def _persist_load(*a, **kw): return None
     def _persist_apply(*a, **kw): pass
     def _persist_clear(*a, **kw): pass
+    def _persist_flush(*a, **kw): pass
+    def _get_trial_used(*a, **kw): return 0
+    def _set_trial_used(*a, **kw): pass
     def _has_resumable(state): return False
     def _list_profiles(*a, **kw): return []
     def _get_current_profile(*a, **kw): return None
@@ -143,6 +151,17 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed",
 )
+
+# 직전 실행에서 예약된 저장을 브라우저에 반영 (화면에는 보이지 않음)
+st.markdown(
+    "<style>[class*='st-key-persist_sink']{position:absolute;width:0;height:0;"
+    "overflow:hidden;}</style>",
+    unsafe_allow_html=True,
+)
+try:
+    _persist_flush()
+except Exception as _flush_err:
+    print(f"[persist] flush failed: {_flush_err}", file=sys.stderr)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -4563,6 +4582,212 @@ st.markdown(
         .topbar-tools .topbar-logo .brand { font-size: 16px !important; letter-spacing: 0 !important; }
         .topbar-tools [data-baseweb="select"] > div { min-height: 28px !important; font-size: 11.5px !important; padding: 0 6px !important; }
     }
+
+    /* ── 화면 정리 — Streamlit 실제 구조(st-key-*)에 맞춘 배치 ──────────
+     * .topbar-tools 처럼 st.markdown 으로 연 div 는 위젯을 감싸지 못한다.
+     * 배치가 필요한 곳은 st.container(key=...) 로 묶고 여기서 조정한다. */
+
+    /* 스타일·링크만 담긴 빈 칸이 세로 간격(16px)을 차지하지 않게 */
+    [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > :is(style, script, link)):not(:has([data-testid="stMarkdownContainer"] > :not(style, script, link))),
+    [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > .topbar-profile-marker) {
+        display: none !important;
+    }
+    [data-testid="stLayoutWrapper"]:has(> [class*="st-key-persist_sink"]) {
+        position: absolute !important;
+        width: 0 !important; height: 0 !important;
+    }
+
+    /* 톱바 — 닉네임은 글자 폭만큼만, 로고와 한 덩어리로 */
+    .st-key-topbar { margin-top: 10px; }
+    .st-key-topbar [data-testid="stColumn"]:first-child [data-testid="stVerticalBlock"] {
+        gap: 6px !important;
+    }
+    .st-key-topbar_profile_chip,
+    .st-key-topbar_profile_chip [data-testid="stButton"] {
+        width: fit-content !important;
+        max-width: 100%;
+    }
+    .st-key-topbar_profile_chip {
+        align-self: flex-start;
+        margin-left: 132px;      /* 로고 그림 폭 — 브랜드 글자와 왼쪽 맞춤 */
+    }
+    .st-key-topbar_profile_chip button {
+        width: auto !important;
+        max-width: 100%;
+        min-height: 32px !important;
+        padding: 3px 14px !important;
+        border-radius: 999px !important;
+        background: var(--red-deep) !important;
+        border-color: var(--red-deep) !important;
+    }
+    .st-key-topbar_profile_chip button p {
+        color: #FFFFFF !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+    }
+    .st-key-topbar_profile_chip button:hover {
+        background: #8C2A18 !important;
+        border-color: #8C2A18 !important;
+    }
+
+    /* 위치 버튼 컴포넌트 — 흰 띠가 화면 폭 전체로 퍼지지 않게 */
+    iframe[title*="streamlit_geolocation"] {
+        width: 44px !important;
+        border-radius: 8px;
+    }
+
+    /* 안내 상자 — 기본 파랑 대신 한지 톤 (오류·경고 색은 그대로) */
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
+        background: #F2EBD9 !important;
+        border: 1px solid rgba(58,42,31,0.18) !important;
+    }
+    [data-testid="stAlertContentInfo"], [data-testid="stAlertContentInfo"] * {
+        color: var(--ink) !important;
+    }
+
+    /* 채팅 입력칸 — 회색 대신 흰 바탕 */
+    [data-testid="stChatInput"] > div { background: #FFFFFF !important; }
+    [data-testid="stBottomBlockContainer"] {
+        max-width: 1180px !important;
+        margin: 0 auto !important;
+        padding: 0 1.75rem !important;
+    }
+    /* 체험 중 남은 AI 횟수 안내 */
+    .trial-note {
+        background: #FFF7DA;
+        border: 1px solid rgba(58,42,31,0.18);
+        border-radius: 10px;
+        padding: 8px 14px;
+        margin-bottom: 12px;
+        font-family: var(--font-sans);
+        font-size: 13.5px; line-height: 1.5;
+        color: var(--ink);
+        word-break: keep-all;
+    }
+    /* 응답 비용 표시 — 카드 아래 테두리에 닿지 않게 */
+    .meta-row { margin-bottom: 20px; }
+
+    /* 코스 그림 — 액자 폭에 맞춤 (오른쪽 빈칸 제거) */
+    .course-preview-thumb img { width: 100% !important; height: auto !important; }
+
+    .landing-map-head h5 { margin: 0 !important; padding: 0 !important; border: none !important; }
+
+    .quest-intro-text { min-width: 0; }
+    .quest-intro-text h3, .quest-intro-text p,
+    .onboarding-card h4, .onboarding-card p {
+        word-break: keep-all !important;
+        overflow-wrap: break-word;
+    }
+
+    @media (max-width: 640px) {
+        /* 톱바 3줄: 로고+닉네임 / 선택 3칸 / 버튼 4칸 */
+        .st-key-topbar > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"],
+        .st-key-topbar > [data-testid="stHorizontalBlock"] {
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            gap: 8px !important;
+        }
+        .st-key-topbar [data-testid="stColumn"] {
+            flex: 1 1 calc(25% - 8px) !important;
+            width: auto !important;
+            min-width: 0 !important;
+        }
+        .st-key-topbar [data-testid="stColumn"]:nth-child(1) {
+            flex: 0 0 100% !important;
+        }
+        .st-key-topbar [data-testid="stColumn"]:nth-child(2),
+        .st-key-topbar [data-testid="stColumn"]:nth-child(3),
+        .st-key-topbar [data-testid="stColumn"]:nth-child(4) {
+            flex: 1 1 calc(33.33% - 8px) !important;
+        }
+        .st-key-topbar [data-testid="stColumn"]:first-child [data-testid="stVerticalBlock"] {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+        }
+        .st-key-topbar [data-testid="stColumn"]:first-child [data-testid="stElementContainer"] {
+            width: auto !important;
+            min-width: 0;
+        }
+        .st-key-topbar .topbar-logo { gap: 8px; }
+        .st-key-topbar .topbar-logo-link { padding: 4px 0; }
+        .st-key-topbar .topbar-peek { flex: 0 0 52px; }
+        .st-key-topbar .topbar-peek img { width: 52px !important; }
+        .st-key-topbar .brand { font-size: 19px !important; }
+        .st-key-topbar button,
+        .st-key-topbar [data-baseweb="select"] > div { min-height: 44px !important; }
+        .st-key-topbar button { padding-left: 6px !important; padding-right: 6px !important; }
+        .st-key-topbar .st-key-topbar_profile_chip {
+            margin: 0 !important;
+            align-self: center !important;
+            flex: 0 1 auto !important;
+        }
+        .st-key-topbar .st-key-topbar_profile_chip button {
+            min-height: 36px !important;
+            padding: 3px 10px !important;
+        }
+        .st-key-topbar .st-key-topbar_profile_chip { min-width: 0; overflow: hidden; }
+        .st-key-topbar .st-key-topbar_profile_chip button p {
+            font-size: 12px !important;
+            white-space: nowrap !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .st-key-topbar [data-testid="stElementContainer"]:has(.topbar-logo) { flex: 0 0 auto !important; }
+        .st-key-topbar [data-testid="stColumn"]:first-child [data-testid="stMarkdownContainer"] {
+            margin-bottom: 0 !important;
+        }
+        .landing-map-head { gap: 6px !important; margin-bottom: 14px !important; border-bottom: none !important; }
+
+        /* 지도 머리글 — 설명 아래에 버튼 2칸 나란히 */
+        .st-key-landing_map_bar [data-testid="stHorizontalBlock"] {
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            gap: 8px !important;
+        }
+        .st-key-landing_map_bar [data-testid="stColumn"] {
+            flex: 1 1 calc(50% - 8px) !important;
+            width: auto !important;
+            min-width: 0 !important;
+        }
+        .st-key-landing_map_bar [data-testid="stColumn"]:nth-child(1) {
+            flex: 0 0 100% !important;
+        }
+
+        /* 비밀번호 화면 언어 버튼 — 4칸 한 줄 (첫 칸은 PC용 빈칸) */
+        [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [class*="st-key-gate_lang_"]) {
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            gap: 8px !important;
+        }
+        [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:has([class*="st-key-gate_lang_"]) {
+            flex: 1 1 0 !important;
+            width: auto !important;
+            min-width: 0 !important;
+        }
+        [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [class*="st-key-gate_lang_"])
+            > [data-testid="stColumn"]:not(:has([class*="st-key-gate_lang_"])) {
+            display: none !important;
+        }
+
+        .meta-row { border-radius: 14px !important; flex-wrap: wrap; gap: 2px 14px !important; padding: 8px 14px !important; }
+        .meta-row span { white-space: nowrap; }
+
+        /* 채팅 입력칸 — 화면 양끝에 붙지 않고 낮게 */
+        [data-testid="stBottomBlockContainer"] { padding: 0 12px !important; }
+        [data-testid="stChatInput"] { margin: 8px 0 !important; }
+        [data-testid="stChatInput"] > div { padding: 4px 8px !important; }
+        [data-testid="stChatInput"] textarea { padding: 10px 12px !important; }
+        [data-testid="stChatInput"] textarea::placeholder {
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .quest-intro { gap: 12px; padding: 14px 16px; }
+        .quest-intro-char { flex: 0 0 76px; }
+        .quest-intro-char img { width: 76px !important; height: auto !important; }
+        .quest-intro-text h3 { font-size: 19px !important; padding: 0 !important; }
+        .onboarding-card .onb-cell { padding-bottom: 12px; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -4696,6 +4921,65 @@ def _persist_save_now() -> None:
 
 
 T = UI_TEXT[st.session_state.language]
+
+
+# ─────────────────────────────────────────────────────────────
+# 체험(비밀번호 없이 입장) AI 사용 제한
+# 퀴즈 출제와 대화를 합쳐 1인당(브라우저 기준) TRIAL_AI_LIMIT 회.
+# 다 쓰면 퀴즈는 AI 없는 기본 문제로 이어지고, 대화는 막는다.
+# 비밀번호로 들어온 사용자에게는 적용하지 않는다.
+# ─────────────────────────────────────────────────────────────
+TRIAL_AI_LIMIT = 5
+_trial_slot = None  # 남은 횟수 안내 자리 — 톱바 아래에서 만든다
+
+
+def _is_trial() -> bool:
+    return bool(st.session_state.get("_trial_mode", False))
+
+
+def _trial_sync() -> None:
+    """브라우저에 남은 사용 횟수를 이번 세션과 맞춘다 (둘 중 큰 값)."""
+    if not _is_trial():
+        return
+    try:
+        with st.container(key="persist_sink_trial"):
+            stored = _get_trial_used()
+    except Exception as _e:
+        print(f"[trial] read failed: {_e}", file=sys.stderr)
+        stored = 0
+    st.session_state._trial_used = max(
+        stored, st.session_state.get("_trial_used", 0))
+
+
+def _trial_left() -> int:
+    return max(0, TRIAL_AI_LIMIT - st.session_state.get("_trial_used", 0))
+
+
+def _trial_blocked() -> bool:
+    return _is_trial() and _trial_left() == 0
+
+
+def _trial_count() -> None:
+    """AI 호출 직전에 1회 차감. 실패한 호출도 요금이 들 수 있어 함께 센다."""
+    if not _is_trial():
+        return
+    st.session_state._trial_used = st.session_state.get("_trial_used", 0) + 1
+    try:
+        _set_trial_used(st.session_state._trial_used)
+    except Exception as _e:
+        print(f"[trial] write failed: {_e}", file=sys.stderr)
+
+
+def _trial_note() -> None:
+    if _trial_slot is None:
+        return
+    key = "trial_used_up" if _trial_blocked() else "trial_left"
+    _trial_slot.markdown(
+        f'<div class="trial-note">'
+        f'{T[key].format(left=_trial_left(), limit=TRIAL_AI_LIMIT)}</div>',
+        unsafe_allow_html=True,
+    )
+
 
 # V3 — 글자 크기 동적 CSS (small 14 / normal 16 / large 19)
 # ⚙ popover 에서 변경, localStorage 영속화. 본문(markdown/chat) 폰트만 조정.
@@ -4849,15 +5133,15 @@ _GATE_I18N: dict[str, dict] = {
         "date_fmt": "%Y년 %m월 %d일",
         "greetings": [
             ("어어… <b>누구세요…?</b>",
-             "사관 두루마리에 들려면 우측 <b>대문</b>에 암호를 살짝 속삭여 주시구려."),
+             "사관 두루마리에 들려면 <b>대문</b>에 암호를 살짝 속삭여 주시구려."),
             ("음… <b>낯이 익은 듯도 한데…</b>",
-             "기억이 가물가물하오. 어쨌든 우측 대문에 암호 한 자 적어 주시오."),
+             "기억이 가물가물하오. 어쨌든 대문에 암호 한 자 적어 주시오."),
             ("어허, <b>드디어 깨우셨소.</b>",
-             "곤히 자던 사관이외다… 우측 대문 안에 암호를 적어 주시오."),
+             "곤히 자던 사관이외다… 대문 안에 암호를 적어 주시오."),
             ("실은 말이오, <b>이 두루마리…</b>",
-             "잘못된 손에 들어가면 큰일이오. 우측 대문에 암호를 적어 주오."),
+             "잘못된 손에 들어가면 큰일이오. 대문에 암호를 적어 주오."),
             ("어어, <b>관계자시오?</b>",
-             "사초는 함부로 펼 수 없는 것이외다. 우측 대문에 암호를 적어 주시오."),
+             "사초는 함부로 펼 수 없는 것이외다. 대문에 암호를 적어 주시오."),
         ],
         "error_lines": [
             None,
@@ -4876,11 +5160,11 @@ _GATE_I18N: dict[str, dict] = {
         "door_sub": "암호를 속삭여 주오",
         "submit_first": "🗝 들여 보내 주시오",
         "submit_retry": "🗝 다시 한 번",
-        "trial_btn":   "🎁 30초 체험 (비번 없이)",
+        "trial_btn":   "🎁 체험하기 (비번 없이 · AI 5회)",
         "trial_hint":  "비밀번호 없이 사관실 한 바퀴 — 진행은 저장되지 않소이다",
         "door_err_text": "어어… 그 암호가 아닌 듯하오…",
         "stamp_words": ["한 번 더", "위험", "출입 금지"],
-        "bubble_hint": "(Whisper the password at the door →)",
+        "bubble_hint": "(Whisper the password at the door)",
         "teaser": [
             "🎮 매번 새 문제",
             "🗺 도보 코스 {course_n}종",
@@ -4924,7 +5208,7 @@ _GATE_I18N: dict[str, dict] = {
         "door_sub": "Whisper the password",
         "submit_first": "🗝 Open the gate",
         "submit_retry": "🗝 Try again",
-        "trial_btn":   "🎁 30-second trial (no password)",
+        "trial_btn":   "🎁 Try it (no password · 5 AI uses)",
         "trial_hint":  "Walk through without a password — progress won't be saved",
         "door_err_text": "Hm… that doesn't seem to be the password…",
         "stamp_words": ["one more", "warning", "denied"],
@@ -4972,7 +5256,7 @@ _GATE_I18N: dict[str, dict] = {
         "door_sub": "合言葉をささやいて",
         "submit_first": "🗝 通させていただきます",
         "submit_retry": "🗝 もう一度",
-        "trial_btn":   "🎁 30秒お試し (パスワード不要)",
+        "trial_btn":   "🎁 お試し (パスワード不要 · AI 5回)",
         "trial_hint":  "パスワードなしで一周 — 進行は保存されませぬ",
         "door_err_text": "おや… 合言葉が違うようで…",
         "stamp_words": ["もう一度", "注意", "立入禁止"],
@@ -5020,7 +5304,7 @@ _GATE_I18N: dict[str, dict] = {
         "door_sub": "低声说出口令",
         "submit_first": "🗝 请进",
         "submit_retry": "🗝 再来一次",
-        "trial_btn":   "🎁 30秒试用 (无需密码)",
+        "trial_btn":   "🎁 试用 (无需密码 · AI 5 次)",
         "trial_hint":  "无需密码,体验一圈 — 进度不会保存",
         "door_err_text": "咦… 口令不对呢…",
         "stamp_words": ["再来", "警告", "禁止入内"],
@@ -5685,9 +5969,8 @@ if not st.session_state.get("current_profile"):
 # ─────────────────────────────────────────────────────────────
 # 가로형 톱바
 # ─────────────────────────────────────────────────────────────
-st.markdown('<div class="topbar-tools">', unsafe_allow_html=True)
-
-bar_cols = st.columns([3.2, 1.0, 0.9, 0.9, 1.0, 0.85, 0.7, 0.65])
+_trial_sync()
+bar_cols = st.container(key="topbar").columns([3.2, 1.0, 0.9, 0.9, 1.0, 0.85, 0.7, 0.65])
 
 with bar_cols[0]:
     # D8 — 좌측 SVG 로고 제거 (수채화 캐릭터와 톤 불일치)
@@ -5964,7 +6247,8 @@ with bar_cols[6]:
                 # 1) 현재 프로파일의 localStorage 데이터만 비움
                 #    (다른 프로파일 + 프로파일 목록은 보존)
                 try:
-                    _persist_clear()  # nickname=None → current 프로파일 대상
+                    if not _is_trial():  # 체험 손님은 저장된 기록이 없다
+                        _persist_clear()  # nickname=None → current 프로파일 대상
                 except Exception:
                     pass
                 # 2) session_state 의 영속화 대상 키 모두 기본값으로
@@ -6009,12 +6293,15 @@ with bar_cols[7]:
         st.session_state._resume_dismissed = False
         # 영속화 — localStorage 도 함께 비움 (안 그러면 새로고침 시 복귀)
         try:
-            _persist_clear()
+            if not _is_trial():  # 체험 손님은 저장된 기록이 없다
+                _persist_clear()
         except Exception:
             pass
         st.rerun()
 
-st.markdown('</div>', unsafe_allow_html=True)
+if _is_trial():
+    _trial_slot = st.empty()
+    _trial_note()
 
 
 # ─────────────────────────────────────────────────────────────
@@ -6373,7 +6660,8 @@ def render_landing_map() -> None:
     user_loc_status = (
         f'{user_loc[0]:.4f}, {user_loc[1]:.4f}' if user_loc else '미설정'
     )
-    head_col_l, head_col_m, head_col_r = st.columns([5, 1, 1])
+    head_col_l, head_col_m, head_col_r = st.container(
+        key="landing_map_bar").columns([5, 1, 1])
     with head_col_l:
         st.markdown(
             '<div class="landing-map-head">'
@@ -6417,7 +6705,7 @@ def render_landing_map() -> None:
     if st.session_state.landing_map_collapsed:
         st.markdown(
             '<div class="landing-map-collapsed-hint">'
-            '  지도 접힘 — 우측 "펼치기"로 다시 보기'
+            '  지도 접힘 — 위의 "펼치기"로 다시 보기'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -6431,7 +6719,7 @@ def render_landing_map() -> None:
                 _loc = streamlit_geolocation()
             with geo_r:
                 st.markdown(
-                    '<div class="geo-hint">← 좌측 버튼을 누르면 '
+                    '<div class="geo-hint">위치 버튼(과녁 모양)을 누르면 '
                     '<b>내 위치를 지도에 표시</b>하고, 가까운 사적부터 '
                     '문제를 받을 수 있소이다 (브라우저 권한 허용).</div>',
                     unsafe_allow_html=True,
@@ -7299,6 +7587,11 @@ def _classify_api_error(err: BaseException) -> tuple[str, str]:
     """
     name = type(err).__name__
     msg = str(err).lower()
+    if name == "SagwanRefusal":
+        return "refusal", "err_refusal"
+    # 크레딧 부족·지출 한도는 400/402 로 오므로 먼저 구분 (운영자 조치 필요)
+    if "credit balance" in msg or "billing" in msg or "payment" in name.lower():
+        return "auth", "err_auth"
     # Anthropic SDK 예외 타입별 분기
     if "ratelimit" in name.lower() or "rate_limit" in msg or "429" in msg:
         return "rate_limit", "err_rate_limit"
@@ -7308,7 +7601,7 @@ def _classify_api_error(err: BaseException) -> tuple[str, str]:
         return "network", "err_network"
     if "auth" in name.lower() or "401" in msg or "403" in msg or "invalid api" in msg:
         return "auth", "err_auth"
-    if any(s in msg for s in ("500", "502", "503", "504")):
+    if any(s in msg for s in ("500", "502", "503", "504", "529")):
         return "server", "err_server"
     return "unknown", "err_unknown"
 
@@ -7322,6 +7615,7 @@ _ERROR_MESSAGES = {
         "err_auth":       "🔑 사관 호출 권한에 문제가 있소이다. 운영자에게 알려 주시구려.",
         "err_server":     "📜 사관실(서버)이 잠시 막혔소이다. 1~2분 후 다시.",
         "err_unknown":    "😅 사관이 그만 붓을 놓쳤소이다. 다시 한 번 청해 주시오.",
+        "err_refusal":    "🙏 이 물음에는 사관이 답하기 어렵소이다. 다르게 물어 주시오.",
     },
     "en": {
         "err_rate_limit": "🚦 The Sagwan is catching breath. Try again in 30 seconds.",
@@ -7330,6 +7624,7 @@ _ERROR_MESSAGES = {
         "err_auth":       "🔑 An auth issue with the Sagwan. Please notify the admin.",
         "err_server":     "📜 The Sagwan's room (server) is briefly blocked. Retry in 1–2 min.",
         "err_unknown":    "😅 The Sagwan dropped the brush. Please ask once more.",
+        "err_refusal":    "🙏 The Sagwan cannot answer this one. Please ask in another way.",
     },
     "ja": {
         "err_rate_limit": "🚦 史官が一息ついております。30秒後にもう一度。",
@@ -7338,6 +7633,7 @@ _ERROR_MESSAGES = {
         "err_auth":       "🔑 史官呼び出しの権限に問題が。運営者にお伝えを。",
         "err_server":     "📜 史官室(サーバー)が一時詰まっております。1〜2分後に。",
         "err_unknown":    "😅 史官、筆を落としました。もう一度どうぞ。",
+        "err_refusal":    "🙏 この問いには史官がお答えできませぬ。別の聞き方でどうぞ。",
     },
     "zh": {
         "err_rate_limit": "🚦 史官正在歇口气。30秒后再问。",
@@ -7346,6 +7642,7 @@ _ERROR_MESSAGES = {
         "err_auth":       "🔑 史官调用权限有问题。请告知管理员。",
         "err_server":     "📜 史官室(服务器)一时受阻。1~2分钟后再试。",
         "err_unknown":    "😅 史官手一抖,笔掉了。请再问一次。",
+        "err_refusal":    "🙏 此问史官难以作答。请换个方式提问。",
     },
 }
 
@@ -7376,7 +7673,11 @@ def _generate_with_card(card: SourceCard) -> None:
         pass
     # 퀴즈 생성 실패 시 friendly 에러 + 재시도 옵션 (E1)
     # O2 — 오프라인 모드 ON 이면 LLM 우회 (사료 메타로 자동 생성)
-    _is_offline = st.session_state.get("offline_mode", False)
+    # 체험 횟수를 다 쓴 경우도 같은 방식으로 AI 없이 출제
+    _is_offline = (st.session_state.get("offline_mode", False)
+                   or _trial_blocked())
+    if not _is_offline:
+        _trial_count()
     try:
         with st.spinner(T["quest_thinking"]):
             new_q = generate_question(
@@ -7398,6 +7699,9 @@ def _generate_with_card(card: SourceCard) -> None:
         # current_q 는 None 유지 → 호출자가 자연스럽게 랜딩으로
         st.session_state.current_q = None
         return
+    # AI 출제가 실패해 오프라인 문제로 대체된 경우 — 숨기지 않고 알린다
+    if new_q.get("_ai_failed"):
+        st.toast(T["ai_quiz_fallback_toast"], icon="📡")
     # 이번 qtype 기록
     used_qtypes.setdefault(card.id, []).append(new_q.get("qtype", "?"))
 
@@ -7934,13 +8238,13 @@ def render_quest_page() -> None:
                 f'    </div>'
                 f'    <div class="onb-cell">'
                 f'      <div class="onb-icon">🔥</div>'
-                f'      <b>연승</b>'
-                f'      <p>연속 정답. 끊기면 0부터.</p>'
+                f'      <b>연속</b>'
+                f'      <p>연달아 맞힌 횟수. 틀리면 0부터.</p>'
                 f'    </div>'
                 f'    <div class="onb-cell">'
                 f'      <div class="onb-icon">🎯</div>'
                 f'      <b>정답률</b>'
-                f'      <p>맞춘 횟수 / 푼 횟수.</p>'
+                f'      <p>맞힌 횟수 / 푼 횟수.</p>'
                 f'    </div>'
                 f'  </div>'
                 f'  <div class="onb-rec">'
@@ -8006,8 +8310,12 @@ def render_quest_page() -> None:
             # streamlit-geolocation 버튼 (사용자 권한 요청)
             loc = None
             try:
-                from streamlit_geolocation import streamlit_geolocation
-                loc = streamlit_geolocation()
+                # 지도 쪽 위치 버튼과 키가 겹치면 오류가 나므로 별도 키로 부른다
+                from streamlit_geolocation import _streamlit_geolocation
+                loc = _streamlit_geolocation(
+                    key="loc_quest",
+                    default={"latitude": None, "longitude": None},
+                )
             except Exception:
                 st.error(T["geo_lib_missing"])
                 return
@@ -8711,11 +9019,13 @@ def render_quest_page() -> None:
 
 def render_meta(usage: dict | None, rag_cards: list[SourceCard]) -> None:
     if usage:
+        _krw = usage.get("est_cost_krw")
+        _cost = f"₩{_krw:.2f}" if _krw is not None else "—"
         st.markdown(
             f"<div class='meta-row'>"
             f"<span><b>{T['tokens_in']}</b> {usage.get('input_tokens', 0):,}</span>"
             f"<span><b>{T['tokens_out']}</b> {usage.get('output_tokens', 0):,}</span>"
-            f"<span><b>{T['est_cost_krw']}</b> ₩{usage.get('est_cost_krw', 0):.2f}</span>"
+            f"<span><b>{T['est_cost_krw']}</b> {_cost}</span>"
             f"<span style='opacity:0.55;'>· {usage.get('model', '-')}</span>"
             f"</div>",
             unsafe_allow_html=True,
@@ -8831,9 +9141,14 @@ pending = st.session_state.pop("_pending_query", None)
 _is_offline_mode = st.session_state.get("offline_mode", False)
 if _is_offline_mode and not pending:
     st.info(T["offline_chat_blocked"])
-# chat_input 항상 한 번만 호출 — 오프라인 시 disabled
-_typed = st.chat_input(T["placeholder"], disabled=_is_offline_mode)
+# chat_input 항상 한 번만 호출 — 오프라인·체험 횟수 소진 시 disabled
+_chat_blocked = _trial_blocked()
+_typed = st.chat_input(T["placeholder"],
+                       disabled=_is_offline_mode or _chat_blocked)
 user_query = pending or _typed
+if _chat_blocked:
+    st.info(T["trial_used_up"].format(limit=TRIAL_AI_LIMIT))
+    user_query = None
 
 if user_query:
     if not api_key_present:
@@ -8888,6 +9203,8 @@ if user_query:
             _rec_llm(st.session_state, "chat")
         except Exception:
             pass
+        _trial_count()
+        _trial_note()
         try:
             for chunk in stream_sagwan_response(
                 query=user_query,

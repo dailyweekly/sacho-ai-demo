@@ -1,0 +1,8 @@
+# 휴대폰·PC 가 다크 모드여도 한지 톤(밝은 화면)으로 고정한다.
+# 이 설정이 없으면 버튼 바탕만 검게 바뀌어 글자가 보이지 않는다.
+[theme]
+base = "light"
+primaryColor = "#A8554A"
+backgroundColor = "#FBF7F2"
+secondaryBackgroundColor = "#F2EBD9"
+textColor = "#3A2A1F"

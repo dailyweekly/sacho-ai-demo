@@ -79,7 +79,7 @@ streamlit run app.py
 | 레이어 | 기술 | 메모 |
 |---|---|---|
 | **프런트** | Streamlit 1.36+ | 단일 코드베이스 ↔ 4언어 (UI_TEXT dict) |
-| **LLM** | Claude Haiku 4.5 (Anthropic SDK) | 스트리밍 응답, 토큰·비용 메타 노출 |
+| **LLM** | Claude Opus 5.5 (Anthropic SDK, `ANTHROPIC_MODEL` 로 교체 가능) | 스트리밍 응답, 토큰·비용 메타 노출 |
 | **데이터** | 정적 JSON 132건 | 조선왕조실록·고려사·승정원일기 + 직접 큐레이션 (K-콘텐츠 등) |
 | **RAG** | 키워드 기반 + 점수 매칭 | 임베딩 없음 (MVP 단계) |
 | **지도** | folium + streamlit-folium | 사용자 위치 + 사료·코스 핀 |
@@ -182,7 +182,7 @@ streamlit run app.py
 ## ❓ FAQ
 
 **Q. Claude API 비용?**
-무료 크레딧 제공. Haiku 4.5 기준 5분 데모 = 1~2원.
+기본 모델 Claude Opus 5.5 는 입력 $4 · 출력 $20 (100만 토큰당). `ANTHROPIC_MODEL` 로 더 저렴한 모델을 고를 수 있고, 답변마다 예상 비용이 화면에 표시됨.
 
 **Q. 132개 외 사료도 추가 가능?**
 `data/sample_sillok.json` JSON 객체 1개만 추가하면 즉시 RAG 검색에 포함.
