@@ -10,6 +10,10 @@ from typing import Iterable
 
 _ID = r"[a-z]+-\d+"
 _MARKER_RE = re.compile(rf"\[\s*({_ID}(?:\s*[,·;]\s*{_ID})*)\s*\]")
+# 모델이 괄호를 빼먹은 경우 — "(hist-040)", "세종실록 65권, hist-040"
+_BARE_ID = rf"(?<![A-Za-z0-9-]){_ID}(?![0-9-])"
+_PAREN_RE = re.compile(rf"\(\s*({_BARE_ID}(?:\s*[,·;]\s*{_BARE_ID})*)\s*\)")
+_BARE_RE = re.compile(rf"(?:,\s*)?({_BARE_ID})")
 # 스트리밍 중 아직 닫히지 않은 마커 ("[hist-0")
 _PARTIAL_RE = re.compile(r"\[\s*[a-z]+(?:-\d*)?(?:\s*[,·;]\s*(?:[a-z]+(?:-\d*)?)?)*$")
 
@@ -17,10 +21,9 @@ _PARTIAL_RE = re.compile(r"\[\s*[a-z]+(?:-\d*)?(?:\s*[,·;]\s*(?:[a-z]+(?:-\d*)?
 def cited_ids(text: str) -> list[str]:
     """본문에 나온 사료 id 를 처음 나온 순서대로 (중복 없이)."""
     found: list[str] = []
-    for m in _MARKER_RE.finditer(text or ""):
-        for cid in re.findall(_ID, m.group(1)):
-            if cid not in found:
-                found.append(cid)
+    for cid in re.findall(_BARE_ID, text or ""):
+        if cid not in found:
+            found.append(cid)
     return found
 
 
@@ -45,5 +48,12 @@ def number_markers(text: str, cards: Iterable, titles: dict[str, str] | None = N
         num = f"\\[{', '.join(map(str, nums))}\\]" if nums else ""
         return " ".join(x for x in (num, *others) if x)
 
+    def _bare(m: "re.Match[str]") -> str:
+        ids = re.findall(_ID, m.group(1))
+        if not any(i in numbers or i in titles for i in ids):
+            return m.group(0)  # 사료 번호가 아닌 낱말 (예: covid-19)
+        return f" {_label(m)}" if m.group(0).startswith(",") else _label(m)
+
     out = _MARKER_RE.sub(_label, _PARTIAL_RE.sub("", text))
+    out = _BARE_RE.sub(_bare, _PAREN_RE.sub(_bare, out))
     return re.sub(r"[ \t]+(?=[.,」])", "", out)
