@@ -5020,6 +5020,12 @@ def _trial_count() -> None:
         print(f"[trial] write failed: {_e}", file=sys.stderr)
 
 
+def _kst_now() -> datetime:
+    """한국 시각 — 서버(Streamlit Cloud)는 한국 시간대가 아니다."""
+    from datetime import timedelta as _td, timezone as _tz
+    return datetime.now(_tz(_td(hours=9)))
+
+
 @st.cache_resource
 def _site_ai_counter() -> dict:
     """모든 접속자가 함께 쓰는 하루 AI 대화 수 (서버가 다시 시작하면 0부터)."""
@@ -5029,9 +5035,8 @@ def _site_ai_counter() -> dict:
 
 def _site_ai_take() -> bool:
     """사이트 하루 상한 안이면 1회 차감하고 True."""
-    from datetime import timedelta as _td, timezone as _tz
     c = _site_ai_counter()
-    today = (datetime.now(_tz.utc) + _td(hours=9)).strftime("%Y-%m-%d")  # 한국 날짜
+    today = _kst_now().strftime("%Y-%m-%d")  # 한국 날짜
     with c["lock"]:
         if c["day"] != today:
             c["day"], c["n"] = today, 0
@@ -5411,7 +5416,6 @@ def render_password_gate(expected: str) -> None:
     성공 시 선택 언어를 메인 앱 ``st.session_state.language`` 로 승계.
     """
     import random as _r
-    from datetime import datetime as _dt
 
     # 게이트 언어 (메인 앱 언어와 별도로 게이트만 적용)
     if "_gate_lang" not in st.session_state:
@@ -5485,7 +5489,7 @@ def render_password_gate(expected: str) -> None:
         st.markdown('</div>', unsafe_allow_html=True)
 
     # ── 상단 브랜드 스트립 (현판 느낌 + 오늘 날짜) ──
-    today_str = _dt.now().strftime(GI["date_fmt"])
+    today_str = _kst_now().strftime(GI["date_fmt"])  # 서버 시간대와 무관하게 한국 날짜
     st.markdown(
         f'<div class="gate-brand-wrap">'
         f'  <div class="gate-brand">'
