@@ -151,6 +151,25 @@ def sanitize_streaming_text(text: str) -> str:
     return out.lstrip()
 
 
+_BOLD_RE = re.compile(r"\*\*([^*\n]+?)\*\*")
+
+
+def fix_bold(text: str) -> str:
+    """화면 표시용 — 굵은 글씨 기호(**)가 그대로 보이는 것을 막는다.
+
+    마크다운은 '**자격루(自擊漏)**이외다' 처럼 괄호·따옴표와 한글 사이에 낀 ** 를
+    굵은 글씨로 보지 않는다. 그 자리에만 눈에 띄지 않는 가는 공백을 넣는다.
+    """
+    def _space(m: "re.Match[str]") -> str:
+        inner = m.group(1)
+        before = text[m.start() - 1] if m.start() else ""
+        after = text[m.end()] if m.end() < len(text) else ""
+        lead = "\u200a" if before.isalnum() and not inner[0].isalnum() else ""
+        tail = "\u200a" if after.isalnum() and not inner[-1].isalnum() else ""
+        return f"{lead}{m.group(0)}{tail}"
+    return _BOLD_RE.sub(_space, text) if text else text
+
+
 def render_badge_html(badge: str, language: str = "ko") -> str:
     """배지 HTML 스니펫 — 스티커 스타일. Streamlit unsafe_allow_html=True 와 함께 사용.
 

@@ -56,7 +56,9 @@ except Exception:
 
 from core.llm import stream_sagwan_response
 from core.rag import search_corpus, SourceCard, load_corpus
-from core.badge import parse_response, render_badge_html, sanitize_streaming_text
+from core.badge import (
+    fix_bold, parse_response, render_badge_html, sanitize_streaming_text,
+)
 from core.prompts import GREETING_BY_LANG, SUGGESTED_QUESTIONS_BY_LANG, UI_TEXT
 from core.character import (
     LOGO_SVG, LOCK_SVG, char_img, course_thumb, asset_b64,
@@ -8903,7 +8905,7 @@ def render_quest_page() -> None:
 
     # 본 해설
     st.markdown(f"##### {T['quest_explanation']}")
-    st.markdown(q["explanation"])
+    st.markdown(fix_bold(q["explanation"]))
 
     # 사료 카드 + 지도
     card_id = q["card_id"]
@@ -9124,7 +9126,7 @@ for msg in st.session_state.messages:
                     render_badge_html(msg["badge"], st.session_state.language),
                     unsafe_allow_html=True,
                 )
-            st.markdown(msg["content"])
+            st.markdown(fix_bold(msg["content"]))
             if msg.get("cards"):
                 render_evidence_cards(msg["cards"])
                 render_evidence_map(msg["cards"])
@@ -9217,7 +9219,7 @@ if user_query:
                 full += chunk
                 visible = sanitize_streaming_text(full)
                 if visible:
-                    placeholder.markdown(visible + " ▌")
+                    placeholder.markdown(fix_bold(visible) + " ▌")
         except Exception as e:
             placeholder.empty()
             # E1 — 에러 타입별 friendly 메시지 (raw exception 미노출)
@@ -9244,7 +9246,7 @@ if user_query:
             render_badge_html(badge, st.session_state.language),
             unsafe_allow_html=True,
         )
-        st.markdown(body)
+        st.markdown(fix_bold(body))
 
         if source_ids:
             cited_cards = [c for c in cards if c.id in source_ids]
